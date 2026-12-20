@@ -1,5 +1,6 @@
 ---
-# server-1: the example home server. It runs the whole platform and Nextcloud.
+# server-1: the example home server. It runs the whole platform, then
+# the certificate (lego), the entry point (nginx) and Nextcloud.
 kind: server
 # How the deployer reaches it. The first deploy goes over the LAN; once the
 # server has joined the tailnet, use its tailnet name (server-1) and set
@@ -8,7 +9,7 @@ connection:
   host: 192.0.2.10
   user: admin
 services:
-  platform: [system, tailscale, docker, lego, nginx]
-  applications: [nextcloud]
+  platform: [system, tailscale, docker]
+  applications: [lego, nginx, nextcloud]
 settings:
   system_firewall_ssh_from: any

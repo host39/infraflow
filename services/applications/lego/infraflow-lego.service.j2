@@ -6,6 +6,6 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory={{ lego_dir }}
+WorkingDirectory={{ app_dir }}
 ExecStart=/usr/bin/docker compose run --rm lego run
 ExecStartPost=/usr/bin/docker compose --project-directory {{ infraflow_root }}/nginx exec -T nginx nginx -s reload

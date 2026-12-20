@@ -88,7 +88,7 @@ def main() -> int:
     for problem in problems:
         print(problem)
     if problems:
-        print(f"\n{len(problems)} finding(s). Use placeholders (docs/leak-prevention.md).", file=sys.stderr)
+        print(f"\n{len(problems)} finding(s). Use placeholders (docs/LEAK-PREVENTION.md).", file=sys.stderr)
         return 1
     print("Placeholder check passed" + (f" (denylist: {len(terms)} terms)" if terms else " (no denylist set)"))
     return 0

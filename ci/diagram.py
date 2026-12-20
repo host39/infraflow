@@ -115,7 +115,8 @@ STYLE = """
 }
 """
 
-# Platform parts that run directly on the host, not in a container.
+# Parts that run directly on the host, not in a container, keyed by the
+# service (platform or application) that installs them.
 HOST_PARTS = [
     ("system", "nftables Firewall", "shield"),
     ("system", "Security Updates", "refresh"),
@@ -124,7 +125,7 @@ HOST_PARTS = [
     ("lego", "Daily Renewal Timer", "clock"),
 ]
 
-# Product logos from Simple Icons (docs/logos.md), drawn in each brand's color.
+# Product logos from Simple Icons (docs/LOGOS.md), drawn in each brand's color.
 LOGOS = {path.stem: re.search(r' d="([^"]+)"', path.read_text()).group(1)
          for path in sorted((REPO / "ci" / "logos").glob("*.svg"))}
 
@@ -176,7 +177,7 @@ def rect(x, y, w, h, cls, r=10) -> str:
 
 
 def icon(name, x, y, size=20) -> str:
-    """A line icon, or a product logo when one is in ci/logos (Simple Icons, docs/logos.md)."""
+    """A line icon, or a product logo when one is in ci/logos (Simple Icons, docs/LOGOS.md)."""
     scale = size / 24
     if name in LOGOS:
         return f'<path transform="translate({x} {y}) scale({scale:g})" d="{LOGOS[name]}" class="logo-{name}"/>'
@@ -245,7 +246,7 @@ def draw_service(service: Service, x: int, y: int) -> list[str]:
     return out
 
 
-def draw_server(name: str, platform: list[str], services: list[Service], domain: str, y: int) -> tuple[list[str], int, dict]:
+def draw_server(name: str, installed: list[str], services: list[Service], domain: str, y: int) -> tuple[list[str], int, dict]:
     """Returns the drawing, its height and the anchor points of its links."""
     out = []
     top = y
@@ -264,7 +265,7 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
     y += 24
     bx = SERVER_X + PAD
     for service, label, icon_name in HOST_PARTS:
-        if service not in platform:
+        if service not in installed:
             continue
         width = int(len(label) * 11 * SANS) + 34
         if bx + width > SERVER_X + SERVER_W - PAD:
@@ -339,10 +340,12 @@ def main() -> None:
     # Servers, stacked.
     server_anchors = []
     for name, lab in servers.items():
-        enabled = [load_service(services_dir, key, domain)
-                   for key in (lab.get("services") or {}).get("applications") or []]
+        applications = (lab.get("services") or {}).get("applications") or []
+        # lego and nginx have no subdomain: the edge row draws them.
+        enabled = [load_service(services_dir, key, domain) for key in applications
+                   if "subdomain" in yaml.safe_load((services_dir / key / "service.yml").read_text())]
         platform = (lab.get("services") or {}).get("platform") or []
-        drawing, height, anchors = draw_server(name, platform, enabled, domain, y)
+        drawing, height, anchors = draw_server(name, platform + applications, enabled, domain, y)
         body += drawing
         server_anchors.append(anchors)
         y += height + 28

@@ -57,8 +57,8 @@ lab. Keep `{{ }}` inside quoted strings so the file stays valid YAML.
 ```yaml
 # labs/server-1/lab.yml
 services:
-  platform: [system, tailscale, docker, lego, nginx]
-  applications: [nextcloud, example-app]
+  platform: [system, tailscale, docker]
+  applications: [lego, nginx, nextcloud, example-app]
 ```
 
 Then `make secrets`, `make deploy` and `make diagram`.
@@ -74,8 +74,8 @@ connection:                  # how the deployer reaches it
   host: 192.0.2.11
   user: admin
 services:
-  platform: [system, tailscale, docker, lego, nginx]
-  applications: []
+  platform: [system, tailscale, docker]
+  applications: [lego, nginx]
 settings:                    # any service default or shared setting, for this machine only
   system_firewall_ssh_from: any
 ```
@@ -86,19 +86,31 @@ them yet.
 
 ## Platform Services
 
-Platform services are what every server needs before it can run
-applications. Each one is an Ansible role in `services/platform/<name>/`
-(`tasks/`, `defaults/`, `handlers/`, `templates/`), and the deploy always
-runs them in this order:
+Platform services run on the host itself, before any container. Each one is
+an Ansible role in `services/platform/<name>/` (`tasks/`, `defaults/`,
+`handlers/`, `templates/`), and the deploy always runs them in this order:
 
 | Service | Does |
 | --- | --- |
 | `system` | Base packages, automatic security updates, nftables firewall |
 | `tailscale` | Joins the tailnet; its address becomes the listen address of everything else |
 | `docker` | Docker Engine and Compose; also deploys each application |
-| `lego` | The wildcard certificate and its daily renewal |
-| `nginx` | The single entry point, one site per application |
 
 Each service's settings are in its `defaults/main.yml`, named after the
-service (`system_*`, `lego_*`, `nginx_*`). Override them in
+service (`system_*`, `tailscale_*`, `docker_*`). Override them in
 `labs/common/settings.yml` or in a lab's `settings:`.
+
+## Applications That Serve the Others
+
+Two applications are part of every lab that serves anything:
+
+| Application | Order | Does |
+| --- | --- | --- |
+| `lego` | 10 | The wildcard certificate by DNS-01, and a host timer that renews it daily (`lego_*` settings) |
+| `nginx` | 20 | The single entry point on the tailnet address, one site per application with a `subdomain` |
+
+They are ordinary application folders with two extra keys in `service.yml`:
+`order` (lower deploys first, 50 when left out) and `tasks`, a task file the
+deploy runs after writing the folder and before starting it. lego also sets
+`start: false`, because it runs only when called. An application with a
+`subdomain` needs `nginx` in the lab, and `nginx` needs `lego`.

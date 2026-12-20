@@ -1,38 +1,38 @@
 ---
+# Extra deploy steps for nginx, run by the docker service's application
+# deploy (services/platform/docker/tasks/application.yml) before it starts
+# nginx: the shared TLS settings and one site per application.
 - name: Check the listen address
   ansible.builtin.assert:
     that: infraflow_listen_address | default('') | length > 0
     fail_msg: The tailscale service sets the listen address; without it, set infraflow_listen_address.
 
-- name: Create the nginx folders
+- name: Create the site folder
   ansible.builtin.file:
-    path: "{{ item }}"
+    path: "{{ app_dir }}/conf.d"
     state: directory
     mode: "0755"
-  loop:
-    - "{{ nginx_dir }}"
-    - "{{ nginx_dir }}/conf.d"
 
 - name: Write the shared TLS and default site settings
   ansible.builtin.template:
-    src: default.conf.j2
-    dest: "{{ nginx_dir }}/conf.d/00-default.conf"
+    src: "{{ infraflow_applications_dir }}/nginx/default.conf.j2"
+    dest: "{{ app_dir }}/conf.d/00-default.conf"
     mode: "0644"
   notify: Reload nginx
 
 - name: Write one site per application
   ansible.builtin.template:
-    src: site.conf.j2
-    dest: "{{ nginx_dir }}/conf.d/{{ item.key }}.conf"
+    src: "{{ infraflow_applications_dir }}/nginx/site.conf.j2"
+    dest: "{{ app_dir }}/conf.d/{{ item.key }}.conf"
     mode: "0644"
-  loop: "{{ infraflow_application_defs | dict2items }}"
+  loop: "{{ infraflow_application_defs | dict2items | selectattr('value.subdomain', 'defined') }}"
   loop_control:
     label: "{{ item.key }}"
   notify: Reload nginx
 
 - name: Find sites of applications the lab no longer runs
   ansible.builtin.find:
-    paths: "{{ nginx_dir }}/conf.d"
+    paths: "{{ app_dir }}/conf.d"
     patterns: "*.conf"
     excludes: "{{ ['00-default.conf'] + (infraflow_applications | map('regex_replace', '$', '.conf') | list) }}"
   register: nginx_stale
@@ -45,16 +45,3 @@
   loop_control:
     label: "{{ item.path | basename }}"
   notify: Reload nginx
-
-- name: Write the nginx compose file
-  ansible.builtin.template:
-    src: compose.yaml
-    dest: "{{ nginx_dir }}/compose.yaml"
-    mode: "0644"
-
-- name: Start nginx
-  community.docker.docker_compose_v2:
-    project_src: "{{ nginx_dir }}"
-    state: present
-    wait: true
-    wait_timeout: 120

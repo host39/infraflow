@@ -34,6 +34,7 @@ infraflow_root: /srv/infraflow
 infraflow_edge_network: infraflow-edge
 infraflow_edge_subnet: 172.30.39.0/24
 lego_email: admin@example.com
+lego_dns_resolvers: "1.1.1.1:53,9.9.9.9:53"
 lego_acme_server: https://pebble:14000/dir
 lego_dns_provider: exec
 lego_networks: [acme-test]
@@ -47,8 +48,8 @@ EOF
 cat >"$INFRAFLOW_LABS/server-1/lab.yml" <<EOF
 kind: server
 services:
-  platform: [system, docker, lego, nginx]
-  applications: [nextcloud]
+  platform: [system, docker]
+  applications: [lego, nginx, nextcloud]
 settings:
   ansible_connection: local
   ansible_python_interpreter: ${TARGET_PYTHON:-/usr/bin/python3}

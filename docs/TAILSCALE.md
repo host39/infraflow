@@ -18,7 +18,7 @@ arrives from the LAN.
 
 Install the official Tailscale app on each laptop or phone and sign in. The
 lab's public wildcard record points at the server's tailnet address
-([DNS providers](dns-providers.md)), so `https://cloud.lab.example.com` works
+([DNS providers](DNS-PROVIDERS.md)), so `https://cloud.lab.example.com` works
 from any of them and from nowhere else.
 
 ## SSH

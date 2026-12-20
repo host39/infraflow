@@ -1,0 +1,17 @@
+---
+# lego: the lab's wildcard certificate from Let's Encrypt, by DNS-01.
+# How an application folder works: docs/ADDING-SERVICES.md
+name: Certificates (lego)
+# No subdomain: lego serves nothing. nginx reads the certificate it writes,
+# so lego is deployed first.
+order: 10
+# Not a long-running container: tasks.yml runs it once per deploy and a
+# host timer runs it every day.
+start: false
+files:
+  - src: provider.env.j2
+    dest: provider.env
+    mode: "0600"
+  - src: compose.override.yaml.j2
+    dest: compose.override.yaml
+tasks: tasks.yml

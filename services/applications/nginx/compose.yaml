@@ -9,7 +9,7 @@ services:
       - "{{ infraflow_listen_address }}:443:443"
     volumes:
       - "./conf.d:/etc/nginx/conf.d:ro"
-      - "{{ lego_dir }}/data/certificates:/etc/nginx/certs:ro"
+      - "{{ infraflow_root }}/lego/data/certificates:/etc/nginx/certs:ro"
     networks: [edge]
     security_opt: ["no-new-privileges:true"]
     healthcheck:

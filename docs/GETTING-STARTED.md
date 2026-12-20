@@ -11,8 +11,8 @@ labs folder, never in this public repository.
 | --- | --- |
 | A server | Debian 13 (trixie), 2 CPU cores and 4 GB RAM or more, reachable over SSH from the laptop for the first run |
 | A laptop | Linux or macOS with Python 3.13+, git and make. It is the deployer: it holds the secrets and runs Ansible |
-| A Tailscale account | The free plan is enough ([tailscale](tailscale.md)) |
-| A domain | Any domain whose DNS you can edit, with a provider lego supports for automatic renewal ([DNS providers](dns-providers.md)) |
+| A Tailscale account | The free plan is enough ([tailscale](TAILSCALE.md)) |
+| A domain | Any domain whose DNS you can edit, with a provider lego supports for automatic renewal ([DNS providers](DNS-PROVIDERS.md)) |
 
 ## 1. Prepare the Server
 
@@ -58,8 +58,8 @@ instead.) Then edit:
 ## 4. Create the Secrets
 
 1. In the Tailscale admin console, create an auth key: one-off,
-   pre-approved, with the tag `tag:server` ([tailscale](tailscale.md)).
-2. Create a DNS API token for your provider ([DNS providers](dns-providers.md)).
+   pre-approved, with the tag `tag:server` ([tailscale](TAILSCALE.md)).
+2. Create a DNS API token for your provider ([DNS providers](DNS-PROVIDERS.md)).
 3. Run:
 
 ```sh
@@ -82,8 +82,8 @@ The playbook, in order:
 1. Installs base packages, automatic security updates and the nftables firewall.
 2. Installs Tailscale and joins the tailnet as `server-1`.
 3. Installs Docker Engine and Compose.
-4. Gets the wildcard certificate for `*.lab.example.com` and installs a daily renewal timer.
-5. Starts nginx on the tailnet address.
+4. Gets the wildcard certificate for `*.lab.example.com` with lego and installs a daily renewal timer.
+5. Starts nginx on the tailnet address, with one site per application.
 6. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
 7. Prints the public DNS record the lab needs.
 
@@ -100,7 +100,7 @@ At your DNS provider, add the record the deploy printed at the end:
 
 `tailscale ip -4` on the server shows the address. It is a tailnet address,
 so the record is useless to anyone outside your tailnet. Provider steps are
-in [DNS providers](dns-providers.md).
+in [DNS providers](DNS-PROVIDERS.md).
 
 ## 7. Open Nextcloud
 
@@ -123,5 +123,5 @@ under `settings:`, then run
 | Symptom | Check |
 | --- | --- |
 | The certificate step fails | The DNS token's permissions and the provider code; `docker compose run --rm lego run` in `/srv/infraflow/lego` shows lego's own output |
-| The name does not resolve | The wildcard record; `dig +short cloud.lab.example.com` must print the server's tailnet address. See [when names do not resolve](dns-providers.md#when-names-do-not-resolve) |
+| The name does not resolve | The wildcard record; `dig +short cloud.lab.example.com` must print the server's tailnet address. See [when names do not resolve](DNS-PROVIDERS.md#when-names-do-not-resolve) |
 | Nextcloud is not healthy | `docker compose logs app` in `/srv/infraflow/nextcloud` |
