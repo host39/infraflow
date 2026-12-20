@@ -56,7 +56,7 @@ ssh-copy-id admin@192.0.2.10
 ```
 
 **Clients.** `~/.ssh/config` gets one entry per server, by its tailnet name,
-so `ssh server-1` works once the laptop is on the tailnet. infraflow never
+so `ssh server-1` works once the laptop is on the tailnet. Infraflow never
 creates or copies keys: they stay yours. A hardware security key is the
 strongest choice:
 

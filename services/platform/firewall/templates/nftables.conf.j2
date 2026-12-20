@@ -1,6 +1,6 @@
 #!/usr/sbin/nft -f
 # {{ ansible_managed }}
-# Only the infraflow table is managed here; Docker keeps its own rules.
+# Only the Infraflow table (infraflow) is managed here; Docker keeps its own rules.
 {% set server = 'servers' in group_names %}
 {% set lan_ports = firewall_lan_ports + (firewall_kdeconnect_ports if desktop_apps.kdeconnect | default(false) and 'desktop' in infraflow_platform else []) %}
 table inet infraflow

@@ -9,7 +9,7 @@ brand's own color.
 
 The logos are trademarks of their owners. They appear here only to name
 the software the diagram shows, as the owners' brand guidelines allow; their
-use does not mean any owner endorses infraflow. This repository's MIT license
+use does not mean any owner endorses Infraflow. This repository's MIT license
 does not cover them.
 
 | Logo | Owner | Brand guidelines |

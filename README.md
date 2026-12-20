@@ -4,7 +4,7 @@
 
 <img src="docs/brand/logo/svg/infraflow-icon.svg" width="88" height="88" alt="" />
 
-# infraflow
+# Infraflow
 
 [![CI](https://github.com/host39/infraflow/actions/workflows/ci.yml/badge.svg)](https://github.com/host39/infraflow/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-38BDF8)](./LICENSE)

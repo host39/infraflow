@@ -1,4 +1,4 @@
-# infraflow: everything runs from the deployer. Private files live in
+# Infraflow: everything runs from the deployer. Private files live in
 # INFRAFLOW_HOME, outside this repository (docs/SECRETS.md).
 INFRAFLOW_HOME ?= $(HOME)/.config/infraflow
 export INFRAFLOW_HOME

@@ -38,7 +38,7 @@ Install the Tailscale client on the laptop and sign in.
 `labs/` holds one folder per machine (`labs/server-1/lab.yml`,
 `labs/laptop-1/lab.yml`) and the settings they share
 (`labs/common/settings.yml`). Your real machines must not land in this public
-repository, so copy the folder somewhere private and point infraflow at it:
+repository, so copy the folder somewhere private and point Infraflow at it:
 
 ```sh
 mkdir -p ~/.config/infraflow/labs/common
