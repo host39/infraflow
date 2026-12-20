@@ -1,0 +1,2 @@
+---
+nginx_dir: "{{ infraflow_root }}/nginx"

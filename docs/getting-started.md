@@ -3,14 +3,14 @@
 This walks you from an empty server to Nextcloud over HTTPS on your tailnet.
 It uses the example names: the server `server-1`, the laptop `laptop-1`, the
 lab domain `lab.example.com`. Replace them with your own in your private
-inventory, never in this repository.
+labs folder, never in this public repository.
 
 ## What You Need
 
 | Thing | Notes |
 | --- | --- |
 | A server | Debian 13 (trixie), 2 CPU cores and 4 GB RAM or more, reachable over SSH from the laptop for the first run |
-| A laptop | Linux or macOS with Python 3.12+, git and make. It is the deployer: it holds the secrets and runs Ansible |
+| A laptop | Linux or macOS with Python 3.13+, git and make. It is the deployer: it holds the secrets and runs Ansible |
 | A Tailscale account | The free plan is enough ([tailscale](tailscale.md)) |
 | A domain | Any domain whose DNS you can edit, with a provider lego supports for automatic renewal ([DNS providers](dns-providers.md)) |
 
@@ -33,17 +33,27 @@ make setup
 
 Install the Tailscale client on the laptop and sign in.
 
-## 3. Write Your Private Inventory
+## 3. Describe Your Labs
+
+`labs/` holds one folder per machine (`labs/server-1/lab.yml`,
+`labs/laptop-1/lab.yml`) and the settings they share
+(`labs/common/settings.yml`). Your real machines must not land in this public
+repository, so copy the folder somewhere private and point infraflow at it:
 
 ```sh
-mkdir -p ~/.config/infraflow
-cp examples/inventory.example.yml ~/.config/infraflow/inventory.yml
+mkdir -p ~/.config/infraflow/labs/common
+cp labs/common/settings.yml ~/.config/infraflow/labs/common/
+cp -r labs/server-1 labs/laptop-1 ~/.config/infraflow/labs/
+export INFRAFLOW_LABS=~/.config/infraflow/labs   # add it to your shell profile
 ```
 
-Edit the copy: your lab domain, the server's LAN address and SSH user, your
-email for the certificate authority and your DNS provider's code. The copy
-stays in `~/.config/infraflow`; the playbook refuses an inventory inside the
-repository.
+(With a private copy of the whole repository you can edit `labs/` in place
+instead.) Then edit:
+
+- `common/settings.yml`: your lab domain, your email for the certificate
+  authority and your DNS provider's code.
+- `server-1/lab.yml`: the server's LAN address and SSH user. Rename the
+  folder to your server's name.
 
 ## 4. Create the Secrets
 
@@ -72,20 +82,25 @@ The playbook, in order:
 1. Installs base packages, automatic security updates and the nftables firewall.
 2. Installs Tailscale and joins the tailnet as `server-1`.
 3. Installs Docker Engine and Compose.
-4. Starts CoreDNS with a record for every enabled service.
-5. Gets the wildcard certificate for `*.lab.example.com` and installs a daily renewal timer.
-6. Starts nginx on the tailnet address.
-7. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
+4. Gets the wildcard certificate for `*.lab.example.com` and installs a daily renewal timer.
+5. Starts nginx on the tailnet address.
+6. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
+7. Prints the public DNS record the lab needs.
 
 The first run takes about 10 minutes, mostly the Nextcloud install. Running
 it again changes only what drifted.
 
-## 6. Point the Tailnet at the Lab DNS
+## 6. Add the Lab's DNS Record
 
-In the Tailscale admin console, open **DNS**, add a nameserver, enter the
-server's tailnet address (`tailscale ip -4` on the server) and turn on
-**Restrict to domain** with `lab.example.com`. Every device on the tailnet now
-resolves lab names through the server, and everything else as before.
+At your DNS provider, add the record the deploy printed at the end:
+
+```text
+*.lab.example.com  A  <server tailnet address>
+```
+
+`tailscale ip -4` on the server shows the address. It is a tailnet address,
+so the record is useless to anyone outside your tailnet. Provider steps are
+in [DNS providers](dns-providers.md).
 
 ## 7. Open Nextcloud
 
@@ -98,14 +113,15 @@ SOPS_AGE_KEY_FILE=~/.config/infraflow/age.key sops decrypt --extract '["nextclou
 
 ## 8. Close SSH to the LAN
 
-Now that the server is on the tailnet, edit your inventory: set
-`ansible_host: server-1` and `base_firewall_ssh_from: tailnet`, then run
+Now that the server is on the tailnet, edit its `lab.yml`: set
+`host: server-1` under `connection:` and `system_firewall_ssh_from: tailnet`
+under `settings:`, then run
 `make deploy` again. From now on SSH answers only over Tailscale.
 
 ## When Something Fails
 
 | Symptom | Check |
 | --- | --- |
-| The certificate step fails | The DNS token's permissions and the provider code; `docker compose run --rm lego run` in `/srv/infraflow/certs` shows lego's own output |
-| The name does not resolve | Split DNS in the Tailscale console; `dig @<server tailnet address> cloud.lab.example.com` |
+| The certificate step fails | The DNS token's permissions and the provider code; `docker compose run --rm lego run` in `/srv/infraflow/lego` shows lego's own output |
+| The name does not resolve | The wildcard record; `dig +short cloud.lab.example.com` must print the server's tailnet address. See [when names do not resolve](dns-providers.md#when-names-do-not-resolve) |
 | Nextcloud is not healthy | `docker compose logs app` in `/srv/infraflow/nextcloud` |

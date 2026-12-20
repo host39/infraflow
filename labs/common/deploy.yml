@@ -1,0 +1,75 @@
+---
+# Builds every server lab: its platform services (system, Tailscale, Docker,
+# lego, nginx) and then its applications, as its labs/<name>/lab.yml lists.
+# Run it from the deployer: make deploy (see docs/getting-started.md).
+- name: Build servers
+  hosts: servers
+  become: true
+  vars:
+    infraflow_applications_dir: "{{ (playbook_dir ~ '/../../services/applications') | realpath }}"
+    # Platform services always run in this order: each needs the ones before.
+    infraflow_platform_order: [system, tailscale, docker, lego, nginx]
+  pre_tasks:
+    - name: Refuse a secrets file inside the repository
+      ansible.builtin.assert:
+        that: (infraflow_secrets_file | realpath) is not match(repo_root ~ '/')
+        fail_msg: Keep the secrets outside the repository (docs/secrets.md).
+      vars:
+        repo_root: "{{ (playbook_dir ~ '/../..') | realpath }}"
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: Check the lab's settings
+      ansible.builtin.assert:
+        that:
+          - infraflow_domain is defined and infraflow_domain | length > 0
+          - infraflow_platform | difference(infraflow_platform_order) | length == 0
+          - infraflow_applications | length == 0 or ['docker', 'lego', 'nginx'] is subset(infraflow_platform)
+        fail_msg: >-
+          Check labs/common/settings.yml and labs/{{ inventory_hostname }}/lab.yml: the
+          domain is set, platform services are among {{ infraflow_platform_order | join(', ') }},
+          and applications need docker, lego and nginx.
+
+    - name: Read the definitions of the lab's applications
+      ansible.builtin.set_fact:
+        infraflow_application_defs: >-
+          {{ infraflow_application_defs | default({}) | combine({item: lookup('ansible.builtin.file',
+             infraflow_applications_dir ~ '/' ~ item ~ '/service.yml') | from_yaml}) }}
+      loop: "{{ infraflow_applications }}"
+
+    - name: Load the encrypted secrets
+      community.sops.load_vars:
+        file: "{{ infraflow_secrets_file }}"
+      delegate_to: localhost
+      become: false
+      no_log: true
+
+  roles:
+    - role: system
+      when: "'system' in infraflow_platform"
+    - role: tailscale
+      when: "'tailscale' in infraflow_platform"
+    - role: docker
+      when: "'docker' in infraflow_platform"
+    - role: lego
+      when: "'lego' in infraflow_platform"
+    - role: nginx
+      when: "'nginx' in infraflow_platform"
+
+  tasks:
+    - name: Deploy each application
+      ansible.builtin.include_role:
+        name: docker
+        tasks_from: application
+      loop: "{{ infraflow_application_defs | default({}) | dict2items }}"
+      loop_control:
+        loop_var: app
+        label: "{{ app.key }}"
+
+  post_tasks:
+    - name: Show the public DNS record the lab needs
+      ansible.builtin.debug:
+        msg: >-
+          Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address }}
+          (docs/dns-providers.md). Only tailnet devices can reach that address.

@@ -1,0 +1,20 @@
+---
+# Settings every lab shares. A lab can override any of them, or any service
+# default, under `settings:` in its own lab.yml.
+
+# The lab domain. Public DNS holds one wildcard record for it that points at
+# the server's tailnet address (docs/dns-providers.md).
+infraflow_domain: lab.example.com
+# The encrypted secrets, kept on the deployer, never in git (docs/secrets.md).
+infraflow_secrets_file: "{{ lookup('ansible.builtin.env', 'INFRAFLOW_HOME') }}/secrets.sops.yaml"
+
+# Certificates: the CA's contact address and your DNS provider's lego code.
+lego_email: admin@example.com
+lego_dns_provider: cloudflare
+
+# Where every service keeps its compose file, configuration and data.
+infraflow_root: /srv/infraflow
+# The network between nginx and the applications it fronts. Applications
+# trust forwarded headers only from this range.
+infraflow_edge_network: infraflow-edge
+infraflow_edge_subnet: 172.30.39.0/24

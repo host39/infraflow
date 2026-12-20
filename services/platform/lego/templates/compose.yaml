@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+name: lego
+services:
+  lego:
+    image: goacme/lego:v5.9.0@sha256:25e4405a2a400f7d6a2b2802659b72972555805eb9b91a634def160cf69a47ef
+    env_file: ./provider.env
+    environment:
+      LEGO_ACCEPT_TOS: "true"
+      LEGO_SERVER: "{{ lego_acme_server }}"
+      LEGO_EMAIL: "{{ lego_email }}"
+      LEGO_DNS: "{{ lego_dns_provider }}"
+      LEGO_DNS_RESOLVERS: "{{ lego_dns_resolvers }}"
+      LEGO_DOMAINS: "*.{{ infraflow_domain }},{{ infraflow_domain }}"
+      LEGO_CERT_NAME: infraflow
+      LEGO_PATH: /data
+      LEGO_LOG_FORMAT: text
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - "./data:/data"

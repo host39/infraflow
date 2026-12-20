@@ -19,4 +19,4 @@ repos:
         entry: ci/diagram.sh --check
         language: system
         pass_filenames: false
-        files: ^(examples/inventory\.example\.yml|services/|ci/diagram\.py)
+        files: ^(labs/|services/|ci/diagram\.py)

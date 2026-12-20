@@ -1,7 +1,6 @@
 # infraflow: everything runs from the deployer. Private files live in
 # INFRAFLOW_HOME, outside this repository (docs/secrets.md).
 INFRAFLOW_HOME ?= $(HOME)/.config/infraflow
-INVENTORY ?= $(INFRAFLOW_HOME)/inventory.yml
 export INFRAFLOW_HOME
 export SOPS_AGE_KEY_FILE ?= $(INFRAFLOW_HOME)/age.key
 export PATH := $(CURDIR)/.cache/bin:$(PATH)
@@ -18,8 +17,8 @@ setup: ## Install Ansible, linters and the pinned tools on the deployer
 secrets: ## Create or complete the encrypted secrets file
 	python3 scripts/make-secrets.py
 
-deploy: ## Build or update every server in the inventory
-	ansible-playbook -i $(INVENTORY) playbooks/site.yml
+deploy: ## Build or update every server lab (LAB=<name> for one)
+	ansible-playbook -i labs/common/inventory.py labs/common/deploy.yml $(if $(LAB),--limit $(LAB))
 
 check: lint leaks diagram-check ## Run the checks CI runs, except the image scan and the test
 
@@ -32,7 +31,7 @@ leaks: ## Secret scan and placeholder check
 images: ## Vulnerability scan of every pinned image
 	ci/images.sh
 
-diagram: ## Render docs/infrastructure.svg from the example inventory
+diagram: ## Draw docs/infrastructure.svg from labs/ and services/
 	ci/diagram.sh
 
 diagram-check: ## Fail when docs/infrastructure.svg is stale

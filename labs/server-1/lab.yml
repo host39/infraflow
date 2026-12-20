@@ -1,0 +1,14 @@
+---
+# server-1: the example home server. It runs the whole platform and Nextcloud.
+kind: server
+# How the deployer reaches it. The first deploy goes over the LAN; once the
+# server has joined the tailnet, use its tailnet name (server-1) and set
+# system_firewall_ssh_from: tailnet below.
+connection:
+  host: 192.0.2.10
+  user: admin
+services:
+  platform: [system, tailscale, docker, lego, nginx]
+  applications: [nextcloud]
+settings:
+  system_firewall_ssh_from: any

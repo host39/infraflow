@@ -1,7 +1,0 @@
----
-# Handlers run at the end of the play, after the proxy role has started nginx.
-- name: Reload nginx for the new certificate
-  ansible.builtin.command:
-    cmd: docker compose exec -T nginx nginx -s reload
-    chdir: "{{ infraflow_root }}/proxy"
-  changed_when: true

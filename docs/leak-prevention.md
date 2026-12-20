@@ -2,8 +2,9 @@
 
 This repository is public. It must never show anything about a real lab: no
 secrets, hostnames, domains, tailnet names, IP addresses, usernames or lists
-of the services someone runs. Your own lab lives in your private inventory
-and, if you keep one, a private repository of your own.
+of the services someone runs. The `labs/` folder here holds only the
+example machines; your own labs live in a private copy of this repository or
+in a folder outside it (`INFRAFLOW_LABS`, see [getting started](getting-started.md)).
 
 ## Placeholders to Use
 
@@ -34,7 +35,7 @@ and, if you keep one, a private repository of your own.
 - [ ] `git diff --cached` shows only placeholders.
 - [ ] Commits use your GitHub noreply email.
 - [ ] Screenshots come from a throwaway install with placeholder names.
-- [ ] No inventory, secrets file or age key was copied into the repository
+- [ ] No real lab, secrets file or age key was copied into the repository
       (`.gitignore` blocks the usual names, but check).
 
 ## If Something Leaks

@@ -1,60 +1,115 @@
+<!-- markdownlint-disable MD033 MD041 -->
+
+<div align="center">
+
+<img src="docs/brand/logo/svg/infraflow-icon.svg" width="88" height="88" alt="" />
+
 # infraflow
 
-A small, security-first homelab you build one step at a time. One command on
-your own machine sets up a server with internal DNS, a single nginx entry
-point with a real wildcard certificate, and Nextcloud as the first service.
-Everything is reachable only over your Tailscale tailnet; nothing is exposed
-to the internet.
+[![CI](https://github.com/host39/infraflow/actions/workflows/ci.yml/badge.svg)](https://github.com/host39/infraflow/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-38BDF8)](./LICENSE)
+![Ansible](https://img.shields.io/badge/Ansible-15-38BDF8?logo=ansible&logoColor=white)
+![Debian 13](https://img.shields.io/badge/Debian-13-38BDF8?logo=debian&logoColor=white)
 
-![Infrastructure diagram](docs/infrastructure.svg)
+</div>
 
-The diagram is generated from the example inventory and the service folders
-(`make diagram`), and CI fails when it is out of date.
+**A private, security-first homelab you build one service at a time.**
 
-## What You Get
+One command on your laptop turns an empty Debian server into a lab with a
+single nginx entry point, a real wildcard certificate, and Nextcloud as the
+first application. Everything is reachable only over your Tailscale tailnet;
+nothing listens on the internet.
 
-| Part | Tool | Where |
-| --- | --- | --- |
-| Provisioning | Ansible, run from your laptop (the deployer) | `playbooks/`, `roles/` |
-| Private network | Hosted Tailscale | `roles/tailscale` |
-| Lab DNS | CoreDNS, records generated from the enabled services | `roles/dns` |
-| Certificates | lego, one Let's Encrypt wildcard certificate by DNS-01 | `roles/certs` |
-| Entry point | nginx, TLS 1.3 preferred, hybrid post-quantum key exchange | `roles/proxy` |
-| Services | Docker Compose, images pinned by digest | `services/` |
-| Secrets | SOPS + age, kept on the deployer, never in git | `scripts/make-secrets.py` |
-| Firewall | nftables: inbound only on the tailnet | `roles/base` |
+<p align="center">
+  <img src="docs/infrastructure.svg" alt="Diagram: laptop-1 reaches server-1 over the tailnet; nginx routes cloud.lab.example.com to Nextcloud with PostgreSQL and Valkey; the server reaches Let's Encrypt, the DNS provider, Tailscale and image registries outbound only" width="100%">
+</p>
 
-## Quick Start
+The diagram is drawn from `labs/` and `services/` by `make diagram`, and CI
+fails when it is out of date. It grows with the lab: more machines stack
+down, more applications fill the server's columns.
 
-1. Read [getting started](docs/getting-started.md): it goes from an empty
-   Debian 13 server to Nextcloud at `https://cloud.lab.example.com`.
-2. Pick a DNS provider for the certificate: [DNS providers](docs/dns-providers.md).
-3. Add more services later: [adding a service](docs/adding-a-service.md).
+## Features
+
+- **Nothing public**: every service listens on the server's tailnet address,
+  and the firewall drops tailnet traffic that arrives from the LAN. Public DNS
+  holds one wildcard record pointing at that private address.
+- **Real certificates**: one Let's Encrypt wildcard certificate by DNS-01,
+  renewed daily by lego, so service names never show up in certificate logs.
+  Cloudflare works out of the box; other providers in
+  [DNS providers](docs/dns-providers.md).
+- **Modern TLS**: TLS 1.3 preferred, hybrid post-quantum key exchange
+  (X25519MLKEM768), HSTS, and no answer at all for names the lab does not serve.
+- **No secrets in git, not even encrypted**: SOPS and age keep them on the
+  deployer ([secrets](docs/secrets.md)).
+- **Pinned and slow on purpose**: images pinned by digest, tools by checksum,
+  and updates wait 7 days after release unless they fix a security issue
+  ([updates](docs/updates.md)).
+- **Tested for real**: CI deploys the whole stack onto a fresh machine with a
+  test certificate authority, twice, and the second run must change nothing.
+- **Leak checks**: gitleaks, a placeholder check and your own denylist keep
+  real names out of the repository ([leak prevention](docs/leak-prevention.md)).
+
+## How It Is Organized
+
+```text
+labs/                     one folder per machine
+  common/                 settings every lab shares, the deploy playbook
+  server-1/lab.yml        what server-1 is and which services it runs
+  laptop-1/lab.yml        the client
+services/                 everything the lab runs
+  platform/               what every server needs (Ansible roles)
+    system/ tailscale/ docker/ lego/ nginx/
+  applications/           what people use (Compose + service.yml)
+    nextcloud/
+docs/                     guides, this diagram, the brand icon
+ci/                       checks, the deploy test, the diagram generator
+```
+
+A machine's `lab.yml` lists its services:
+
+```yaml
+kind: server
+connection:
+  host: 192.0.2.10
+  user: admin
+services:
+  platform: [system, tailscale, docker, lego, nginx]
+  applications: [nextcloud]
+```
+
+## Get Started
+
+[Getting started](docs/getting-started.md) goes from an empty Debian 13 server
+to Nextcloud at `https://cloud.lab.example.com`:
 
 ```sh
 make setup      # Ansible, linters and pinned tools on the deployer
 make secrets    # encrypted secrets in ~/.config/infraflow
-make deploy     # build or update the server
+make deploy     # build or update every server (LAB=<name> for one)
 ```
 
-## Principles
+Then add more: [adding services and machines](docs/adding-services.md).
 
-- **Nothing public.** Services listen on the server's tailnet address only.
-  Public DNS holds no lab records, only the short-lived certificate challenge.
-- **No secrets in git, not even encrypted.** The deployer keeps them in
-  `~/.config/infraflow` ([secrets](docs/secrets.md)).
-- **Pinned and slow on purpose.** Images and tools are pinned; updates wait 7
-  days after release unless they fix a security issue ([updates](docs/updates.md)).
-- **Plain to read.** Each role does one thing; each service is one folder.
+## Docs
+
+| Guide | Covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | First deploy, step by step |
+| [DNS providers](docs/dns-providers.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
+| [Tailscale](docs/tailscale.md) | Tailnet policy, auth keys, clients |
+| [Secrets](docs/secrets.md) | Where secrets live and how they reach the server |
+| [Adding services and machines](docs/adding-services.md) | New applications, new machines, platform services |
+| [Updates](docs/updates.md) | Dependabot, cooldowns, vulnerability scans |
+| [Leak prevention](docs/leak-prevention.md) | Placeholders, checks, what to do after a leak |
 
 ## Checks
 
 | Command | What it checks |
 | --- | --- |
-| `make lint` | yamllint, ansible-lint, shellcheck, zizmor, compose files |
+| `make lint` | yamllint, ansible-lint, shellcheck, zizmor, Compose files |
 | `make leaks` | gitleaks over history and files, placeholder check |
 | `make images` | Trivy scan of every pinned image |
-| `make diagram-check` | The committed diagram matches the config |
+| `make diagram-check` | The committed diagram matches `labs/` and `services/` |
 | `make test` | Full deploy on a throwaway machine with a test CA (CI runs it) |
 
 ## License

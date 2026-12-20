@@ -62,9 +62,9 @@ def save(path: Path, data: dict, age_recipient: str, env: dict) -> None:
     tmp.replace(path)
 
 
-def service_secrets() -> list[str]:
+def app_secrets() -> list[str]:
     names = []
-    for definition in sorted((REPO / "services").glob("*/service.yml")):
+    for definition in sorted((REPO / "services" / "applications").glob("*/service.yml")):
         service = definition.parent.name
         for item in yaml.safe_load(definition.read_text()).get("secrets", []):
             names.append(f"{service}_{item}")
@@ -91,7 +91,7 @@ def main() -> None:
     data = load(path, env)
     added = []
 
-    for name in service_secrets():
+    for name in app_secrets():
         if not data.get(name):
             data[name] = secrets.token_hex(32)
             added.append(name)

@@ -13,7 +13,7 @@ zizmor --offline --min-severity low .github/workflows
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 touch "$tmp/provider.env"
-for file in services/*/compose.yaml roles/*/templates/compose.yaml ci/acme-test/compose.yaml; do
+for file in services/applications/*/compose.yaml services/platform/*/templates/compose.yaml ci/acme-test/compose.yaml; do
   python3 - "$file" >"$tmp/compose.yaml" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()

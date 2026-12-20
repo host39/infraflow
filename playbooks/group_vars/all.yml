@@ -1,9 +1,0 @@
----
-# Settings every role shares. Override any of them in your inventory.
-
-# Where each component keeps its compose file, config and data.
-infraflow_root: /srv/infraflow
-# The shared network between nginx and the services it fronts. Services trust
-# forwarded headers only from this range.
-infraflow_edge_network: infraflow-edge
-infraflow_edge_subnet: 172.30.39.0/24

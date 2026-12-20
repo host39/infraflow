@@ -32,6 +32,6 @@ reason and an expiry date, so it is looked at again.
 
 ## Tools Outside Dependabot
 
-`ci/tools.sh` pins d2, sops, age, gitleaks and Trivy with checksums. Review
+`ci/tools.sh` pins sops, age, gitleaks and Trivy with checksums. Review
 them monthly: pick a release at least 7 days old, update the version and the
 SHA-256 together.

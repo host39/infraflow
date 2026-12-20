@@ -13,10 +13,6 @@ fetch() { # name url sha256
   echo "$3  $tmp/$1" | sha256sum -c --quiet -
 }
 
-fetch d2.tgz https://github.com/terrastruct/d2/releases/download/v0.11.0/d2-v0.11.0-linux-amd64.tar.gz \
-  ea30b3d25ff70632f54f57d53970c8e782d50ae5448f3328897feea1fc280460
-tar -xzf "$tmp/d2.tgz" -C "$tmp" && install -m 0755 "$tmp/d2-v0.11.0/bin/d2" "$dir/d2"
-
 fetch sops https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 \
   e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b
 install -m 0755 "$tmp/sops" "$dir/sops"
