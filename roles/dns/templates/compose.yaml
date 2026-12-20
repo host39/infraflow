@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+name: dns
+services:
+  coredns:
+    image: coredns/coredns:1.14.7@sha256:7efd3c635b03efd68c4e8398fc45f0d993d0e9ab016f72c1cefb0fd6d01aa286
+    restart: unless-stopped
+    command: ["-conf", "/etc/coredns/Corefile"]
+    read_only: true
+    cap_drop: [ALL]
+    # The binary carries this file capability, so exec needs it in the set.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "{{ infraflow_listen_address }}:53:1053/udp"
+      - "{{ infraflow_listen_address }}:53:1053/tcp"
+    volumes:
+      - "./Corefile:/etc/coredns/Corefile:ro"
+      - "./zone.db:/etc/coredns/zone.db:ro"

@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+# Answers only for the lab zone; every other name gets REFUSED.
+{{ infraflow_domain }}:1053 {
+    file /etc/coredns/zone.db {
+        reload 10s
+    }
+    errors
+}

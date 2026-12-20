@@ -1,0 +1,21 @@
+// Example tailnet policy: paste the parts you need into the Tailscale admin
+// console (Access controls). Servers are tagged; people use their own devices.
+{
+  "tagOwners": {
+    "tag:server": ["autogroup:admin"],
+  },
+  "grants": [
+    // Everyone in the tailnet may use the lab's DNS and web entry point.
+    {
+      "src": ["autogroup:member"],
+      "dst": ["tag:server"],
+      "ip": ["udp:53", "tcp:53", "tcp:80", "tcp:443"],
+    },
+    // Only admins may SSH to servers (the deployer runs Ansible over SSH).
+    {
+      "src": ["autogroup:admin"],
+      "dst": ["tag:server"],
+      "ip": ["tcp:22"],
+    },
+  ],
+}

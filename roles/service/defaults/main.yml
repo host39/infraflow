@@ -1,0 +1,3 @@
+---
+# Where the service folders live in this repository.
+service_source: "{{ playbook_dir }}/../services"

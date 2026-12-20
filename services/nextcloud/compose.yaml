@@ -1,0 +1,95 @@
+# {{ ansible_managed }}
+# A Jinja template that is also valid Compose YAML, so Dependabot can update
+# the pinned images. Ansible renders it into /srv/infraflow/nextcloud/.
+name: nextcloud
+
+x-nextcloud: &nextcloud
+  image: nextcloud:35.0.4-apache@sha256:5595ae2387a168ecb18f68deb26bd6d18da38e10da689a1b229cc74a231a40cc
+  restart: unless-stopped
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_DB: nextcloud
+    POSTGRES_USER: nextcloud
+    POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    NEXTCLOUD_ADMIN_USER: admin
+    NEXTCLOUD_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    NEXTCLOUD_TRUSTED_DOMAINS: "{{ service_fqdn }}"
+    TRUSTED_PROXIES: "{{ infraflow_edge_subnet }}"
+    OVERWRITEHOST: "{{ service_fqdn }}"
+    OVERWRITEPROTOCOL: https
+    OVERWRITECLIURL: "https://{{ service_fqdn }}"
+    REDIS_HOST: cache
+    REDIS_HOST_PASSWORD_FILE: /run/secrets/valkey_password
+    PHP_UPLOAD_LIMIT: 16G
+  secrets: [admin_password, db_password, valkey_password]
+  volumes:
+    - "./html:/var/www/html"
+
+services:
+  app:
+    <<: *nextcloud
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [nextcloud]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/status.php | grep -q '\"installed\":true'"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15m
+      start_interval: 5s
+
+  cron:
+    <<: *nextcloud
+    entrypoint: /cron.sh
+    depends_on:
+      app: {condition: service_healthy}
+    networks: [default, edge]
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "crond"]
+      interval: 60s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcloud -d nextcloud"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+  cache:
+    image: valkey/valkey:9.2.2-trixie@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    restart: unless-stopped
+    command: ["valkey-server", "/run/secrets/valkey_conf"]
+    secrets: [valkey_conf]
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/valkey_conf) valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+
+networks:
+  # Database and cache have no route out; only app and cron join the edge.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}
+  valkey_password: {file: ./secrets/valkey_password}
+  valkey_conf: {file: ./secrets/valkey.conf}

@@ -1,0 +1,17 @@
+---
+# nftables firewall: inbound traffic only on the tailnet (plus Tailscale's own
+# UDP port). Turned off only for throwaway CI hosts.
+base_firewall_enabled: true
+# SSH from every interface (any) or only from the tailnet (tailnet). Keep "any"
+# until the first deploy has joined Tailscale, then switch to "tailnet".
+base_firewall_ssh_from: any
+# Interfaces that face the LAN or the internet. Packets arriving there for a
+# tailnet address are dropped, so published ports answer only over Tailscale.
+base_firewall_lan_interfaces: ["en*", "eth*", "wl*"]
+base_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - nftables
+  - unattended-upgrades
+  - apt-listchanges

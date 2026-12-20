@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+server_tokens off;
+ssl_protocols TLSv1.2 TLSv1.3;
+# Hybrid post-quantum key exchange first, classic curves for older clients.
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:TLS:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+ssl_certificate /etc/nginx/certs/infraflow.crt;
+ssl_certificate_key /etc/nginx/certs/infraflow.key;
+# Docker's DNS, so upstreams resolve when a request arrives, not at start-up.
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+}
+
+# Plain HTTP only redirects.
+server {
+    listen 80 default_server;
+    return 301 https://$host$request_uri;
+}
+
+# Names the lab does not serve get no certificate and no answer.
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    ssl_reject_handshake on;
+}

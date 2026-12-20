@@ -1,0 +1,5 @@
+---
+- name: Restart DNS
+  community.docker.docker_compose_v2:
+    project_src: "{{ dns_dir }}"
+    state: restarted

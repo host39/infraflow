@@ -1,0 +1,29 @@
+# Image, action and Python tool updates. Every routine update waits 7 days
+# after its release (cooldown); security updates skip the wait. Nothing
+# merges itself: a person reviews, CI must pass, then `make deploy` ships it.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directories: ["/services/*", "/roles/*/templates", "/ci/acme-test"]
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    ignore:
+      # Major upgrades need a migration step; a person plans them.
+      - dependency-name: nextcloud
+        update-types: ["version-update:semver-major"]
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
