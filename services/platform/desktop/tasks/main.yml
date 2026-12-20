@@ -1,0 +1,63 @@
+---
+- name: Install KDE Plasma
+  ansible.builtin.apt:
+    name: task-kde-desktop
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: desktop_environment == 'kde'
+
+- name: Install the apps from Debian
+  ansible.builtin.apt:
+    name: "{{ desktop_packages | dict2items | selectattr('key', 'in', desktop_on) | map(attribute='value') | flatten }}"
+    state: present
+  vars:
+    desktop_on: "{{ desktop_apps | dict2items | selectattr('value') | map(attribute='key') | list }}"
+    desktop_packages:
+      firefox: [firefox-esr]
+      chromium: [chromium]
+      thunderbird: [thunderbird]
+      libreoffice: [libreoffice]
+      vlc: [vlc]
+      keepassxc: [keepassxc]
+      kdeconnect: [kdeconnect]
+      flatpak: [flatpak]
+      dev_tools: [build-essential, python3-dev, python3-venv, pipx]
+
+- name: Add Flathub
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: "{{ desktop_flathub }}"
+    state: present
+  when: desktop_apps.flatpak | default(false)
+
+- name: Install VSCodium
+  when: desktop_apps.vscodium | default(false)
+  block:
+    - name: Add the VSCodium signing key
+      ansible.builtin.get_url:
+        url: "{{ desktop_vscodium_key }}"
+        dest: /usr/share/keyrings/vscodium-archive-keyring.asc
+        mode: "0644"
+
+    - name: Add the VSCodium package repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/vscodium.list
+        content: >-
+          deb [signed-by=/usr/share/keyrings/vscodium-archive-keyring.asc]
+          {{ desktop_vscodium_repo }} vscodium main
+        mode: "0644"
+
+    - name: Install codium
+      ansible.builtin.apt:
+        name: codium
+        state: present
+        update_cache: true
+
+    - name: Install the VSCodium extensions
+      ansible.builtin.command: codium --install-extension {{ item }}
+      become: true
+      become_user: "{{ desktop_user }}"
+      register: desktop_extension
+      changed_when: "'already installed' not in desktop_extension.stdout"
+      loop: "{{ desktop_vscodium_extensions }}"

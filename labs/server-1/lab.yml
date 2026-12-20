@@ -4,12 +4,12 @@
 kind: server
 # How the deployer reaches it. The first deploy goes over the LAN; once the
 # server has joined the tailnet, use its tailnet name (server-1) and set
-# system_firewall_ssh_from: tailnet below.
+# firewall_ssh_from: tailnet below.
 connection:
   host: 192.0.2.10
   user: admin
 services:
-  platform: [system, tailscale, docker]
+  platform: [system, ssh, firewall, tailscale, docker]
   applications: [lego, nginx, nextcloud]
 settings:
-  system_firewall_ssh_from: any
+  firewall_ssh_from: any

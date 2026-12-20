@@ -3,7 +3,8 @@
 # test certificate authority, then checks TLS and Nextcloud. It changes
 # the machine (/srv/infraflow, systemd units), so it runs only in CI or when
 # INFRAFLOW_THROWAWAY_HOST=1 says the machine may be thrown away.
-# Tailscale and the firewall are left out: they need a real tailnet.
+# Tailscale, SSH hardening and the firewall are left out: they need a real
+# tailnet and a real login.
 set -euo pipefail
 
 if [[ "${CI:-}" != "true" && "${INFRAFLOW_THROWAWAY_HOST:-}" != "1" ]]; then
@@ -23,8 +24,8 @@ echo "== Start the test certificate authority"
 docker compose -f "$repo/ci/acme-test/compose.yaml" up -d --wait
 
 echo "== Write a test lab and secrets"
-# A labs folder of its own: one server on this machine, without Tailscale and
-# the firewall, getting its certificate from the test CA.
+# A labs folder of its own: one server on this machine, without Tailscale,
+# SSH hardening and the firewall, getting its certificate from the test CA.
 export INFRAFLOW_LABS="$work/labs"
 mkdir -p "$INFRAFLOW_LABS/common" "$INFRAFLOW_LABS/server-1"
 cat >"$INFRAFLOW_LABS/common/settings.yml" <<EOF
@@ -54,7 +55,8 @@ settings:
   ansible_connection: local
   ansible_python_interpreter: ${TARGET_PYTHON:-/usr/bin/python3}
   infraflow_listen_address: 127.0.0.1
-  system_firewall_enabled: false
+  system_hostname: ""
+  system_ntp: false
   docker_install: false
 EOF
 DNS_PROVIDER_ENV="EXEC_POLLING_INTERVAL=2" python3 "$repo/scripts/make-secrets.py" --non-interactive

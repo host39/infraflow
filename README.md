@@ -58,10 +58,10 @@ down, more applications fill the server's columns.
 labs/                     one folder per machine
   common/                 settings every lab shares, the deploy playbook
   server-1/lab.yml        what server-1 is and which services it runs
-  laptop-1/lab.yml        the client
+  laptop-1/lab.yml        the client, a KDE laptop
 services/                 everything the lab runs
   platform/               what every server needs (Ansible roles)
-    system/ tailscale/ docker/
+    system/ ssh/ firewall/ tailscale/ docker/ desktop/
   applications/           what runs in Docker (Compose + service.yml)
     lego/ nginx/ nextcloud/
 docs/                     guides, this diagram, the brand icon
@@ -76,7 +76,7 @@ connection:
   host: 192.0.2.10
   user: admin
 services:
-  platform: [system, tailscale, docker]
+  platform: [system, ssh, firewall, tailscale, docker]
   applications: [lego, nginx, nextcloud]
 ```
 
@@ -87,7 +87,7 @@ runs in Docker containers, as the dashed box in the diagram shows.
 
 | Where | What | Why there |
 | --- | --- | --- |
-| Host | nftables firewall, automatic security updates | Part of the operating system |
+| Host | Common tools, automatic security updates, SSH with keys only, nftables firewall | Part of the operating system |
 | Host | Tailscale | Gives the server its tailnet address before any container starts |
 | Host | Docker Engine | Runs the containers |
 | Host | A systemd timer | Starts the lego container once a day to renew the certificate |
@@ -103,7 +103,7 @@ to Nextcloud at `https://cloud.lab.example.com`:
 ```sh
 make setup      # Ansible, linters and pinned tools on the deployer
 make secrets    # encrypted secrets in ~/.config/infraflow
-make deploy     # build or update every server (LAB=<name> for one)
+make deploy     # build or update every machine (LAB=<name> for one)
 ```
 
 Then add more: [adding services and machines](docs/ADDING-SERVICES.md).
@@ -116,6 +116,7 @@ Then add more: [adding services and machines](docs/ADDING-SERVICES.md).
 | [DNS Providers](docs/DNS-PROVIDERS.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
 | [Tailscale](docs/TAILSCALE.md) | Tailnet policy, auth keys, clients |
 | [Secrets](docs/SECRETS.md) | Where secrets live and how they reach the server |
+| [Machine Setup](docs/MACHINE-SETUP.md) | System basics, SSH, firewall, KDE desktop and apps |
 | [Adding Services and Machines](docs/ADDING-SERVICES.md) | New applications, new machines, platform services |
 | [Updates](docs/UPDATES.md) | Dependabot, cooldowns, vulnerability scans |
 | [Leak Prevention](docs/LEAK-PREVENTION.md) | Placeholders, checks, what to do after a leak |

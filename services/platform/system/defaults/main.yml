@@ -1,17 +1,41 @@
 ---
-# nftables firewall: inbound traffic only on the tailnet (plus Tailscale's own
-# UDP port). Turned off only for throwaway CI hosts.
-system_firewall_enabled: true
-# SSH from every interface (any) or only from the tailnet (tailnet). Keep "any"
-# until the first deploy has joined Tailscale, then switch to "tailnet".
-system_firewall_ssh_from: any
-# Interfaces that face the LAN or the internet. Packets arriving there for a
-# tailnet address are dropped, so published ports answer only over Tailscale.
-system_firewall_lan_interfaces: ["en*", "eth*", "wl*"]
+# The machine's name, also set in /etc/hosts. Empty leaves it as it is.
+system_hostname: "{{ inventory_hostname }}"
+system_timezone: Etc/UTC
+system_locale: en_US.UTF-8
+# Keep the clock right with systemd-timesyncd. Turn off where another time
+# service (chrony, ntpsec) already runs.
+system_ntp: true
+# CPU microcode updates (intel-microcode or amd64-microcode, from Debian's
+# non-free-firmware), on real hardware only.
+system_microcode: true
+# Needed by the deploy itself.
 system_packages:
   - ca-certificates
   - curl
   - gnupg
-  - nftables
   - unattended-upgrades
   - apt-listchanges
+  - apparmor
+  - apparmor-utils
+  - locales
+# Tools nearly everyone wants in a shell. Replace the list to change it.
+system_tools:
+  - bash-completion
+  - vim
+  - git
+  - make
+  - htop
+  - tmux
+  - jq
+  - ripgrep
+  - fd-find
+  - tree
+  - rsync
+  - unzip
+  - zip
+  - lsof
+  - bind9-dnsutils
+  - man-db
+# More packages for one machine or every machine.
+system_extra_packages: []

@@ -24,5 +24,5 @@ from any of them and from nowhere else.
 ## SSH
 
 The first deploy reaches the server over the LAN. Afterwards set
-`host: <server name>` under `connection:` and `system_firewall_ssh_from: tailnet`
+`host: <server name>` under `connection:` and `firewall_ssh_from: tailnet`
 under `settings:` in the server's `lab.yml`, so SSH answers only on the tailnet.

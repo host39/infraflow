@@ -79,13 +79,20 @@ make deploy
 
 The playbook, in order:
 
-1. Installs base packages, automatic security updates and the nftables firewall.
-2. Installs Tailscale and joins the tailnet as `server-1`.
-3. Installs Docker Engine and Compose.
-4. Gets the wildcard certificate for `*.lab.example.com` with lego and installs a daily renewal timer.
-5. Starts nginx on the tailnet address, with one site per application.
-6. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
-7. Prints the public DNS record the lab needs.
+1. Sets the name, clock and language, installs common tools and turns on automatic security updates.
+2. Hardens SSH (keys only, no root) and starts the nftables firewall.
+3. Installs Tailscale and joins the tailnet as `server-1`.
+4. Installs Docker Engine and Compose.
+5. Gets the wildcard certificate for `*.lab.example.com` with lego and installs a daily renewal timer.
+6. Starts nginx on the tailnet address, with one site per application.
+7. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
+8. Prints the public DNS record the lab needs.
+
+It asks for the sudo password first (`ASK_SUDO=0` skips the question where
+sudo needs none). The same run sets up `laptop-1`, the deployer itself, when
+it runs Debian 13: KDE Plasma, common apps, SSH entries for the servers and
+Tailscale ([machine setup](MACHINE-SETUP.md)). On another system, or to
+build only the server, run `make deploy LAB=server-1`.
 
 The first run takes about 10 minutes, mostly the Nextcloud install. Running
 it again changes only what drifted.
@@ -114,7 +121,7 @@ SOPS_AGE_KEY_FILE=~/.config/infraflow/age.key sops decrypt --extract '["nextclou
 ## 8. Close SSH to the LAN
 
 Now that the server is on the tailnet, edit its `lab.yml`: set
-`host: server-1` under `connection:` and `system_firewall_ssh_from: tailnet`
+`host: server-1` under `connection:` and `firewall_ssh_from: tailnet`
 under `settings:`, then run
 `make deploy` again. From now on SSH answers only over Tailscale.
 

@@ -1,4 +1,19 @@
 ---
+- name: Let services bind the tailnet address before Tailscale is up at boot
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_nonlocal_bind
+    value: "1"
+    sysctl_file: /etc/sysctl.d/60-infraflow.conf
+    state: present
+
+- name: Create the infraflow root
+  ansible.builtin.file:
+    path: "{{ infraflow_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Install Docker
   when: docker_install
   block:
