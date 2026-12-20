@@ -1,10 +1,6 @@
 ---
-- name: Install KDE Plasma
-  ansible.builtin.apt:
-    name: task-kde-desktop
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
+- name: Set up KDE Plasma
+  ansible.builtin.include_tasks: kde.yml
   when: desktop_environment == 'kde'
 
 - name: Install the apps from Debian
@@ -17,9 +13,7 @@
       firefox: [firefox-esr]
       chromium: [chromium]
       thunderbird: [thunderbird]
-      libreoffice: [libreoffice]
       vlc: [vlc]
-      keepassxc: [keepassxc]
       kdeconnect: [kdeconnect]
       flatpak: [flatpak]
       dev_tools: [build-essential, python3-dev, python3-venv, pipx]

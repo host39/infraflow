@@ -12,4 +12,7 @@ services:
   platform: [system, ssh, firewall, tailscale, docker]
   applications: [lego, nginx, nextcloud]
 settings:
+  # Firewall: SSH, HTTP and HTTPS over Tailscale by default. SSH from the LAN
+  # stays open until this says tailnet. More ports for this server only:
+  # firewall_tailnet_ports (list 22, 80 and 443 too), docs/MACHINE-SETUP.md.
   firewall_ssh_from: any

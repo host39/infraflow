@@ -1,7 +1,8 @@
 #!/usr/sbin/nft -f
 # {{ ansible_managed }}
-# Only the Infraflow table (infraflow) is managed here; Docker keeps its own rules.
-{% set server = 'servers' in group_names %}
+# The firewall of {{ inventory_hostname }}, from its lab.yml and the firewall
+# service's defaults. Only the infraflow table is managed here; Docker keeps
+# its own rules.
 {% set lan_ports = firewall_lan_ports + (firewall_kdeconnect_ports if desktop_apps.kdeconnect | default(false) and 'desktop' in infraflow_platform else []) %}
 table inet infraflow
 delete table inet infraflow
@@ -20,14 +21,17 @@ table inet infraflow {
     iif lo accept
     meta l4proto { icmp, ipv6-icmp } accept
     udp dport 41641 accept comment "Tailscale direct connections"
-{% if server %}
-    iifname "tailscale0" tcp dport { 22, 80, 443 } accept
+{% for rule in firewall_tailnet_ports %}
+    iifname "tailscale0" {{ rule.proto }} dport {{ rule.port }} accept
+{% endfor %}
 {% if firewall_ssh_from == 'any' %}
-    tcp dport 22 accept
-{% endif %}
+    tcp dport 22 accept comment "SSH from any network"
 {% endif %}
 {% for rule in lan_ports %}
     {{ rule.proto }} dport {{ rule.port }} accept
+{% endfor %}
+{% for line in firewall_extra_rules %}
+    {{ line }}
 {% endfor %}
   }
 }

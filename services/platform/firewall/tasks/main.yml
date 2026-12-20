@@ -1,4 +1,16 @@
 ---
+- name: Check that SSH stays reachable
+  ansible.builtin.assert:
+    that: >-
+      firewall_ssh_from == 'any'
+      or firewall_tailnet_ports | selectattr('proto', 'eq', 'tcp') | selectattr('port', 'eq', '22') | list | length > 0
+    fail_msg: >-
+      These rules would close SSH on {{ inventory_hostname }}: keep {proto: tcp, port: "22"} in
+      firewall_tailnet_ports or set firewall_ssh_from: any (docs/MACHINE-SETUP.md).
+  when:
+    - "'servers' in group_names"
+    - ansible_connection | default('ssh') == 'ssh'
+
 - name: Install nftables
   ansible.builtin.apt:
     name: nftables

@@ -13,15 +13,19 @@ services:
 settings:
   ansible_connection: local
   system_timezone: Etc/UTC
+  # Firewall: nothing comes in but replies, plus KDE Connect while it is on.
+  # Open more for this laptop only, for example LocalSend on the home network
+  # (docs/MACHINE-SETUP.md):
+  # firewall_lan_ports:
+  #   - {proto: tcp, port: "53317"}
+  #   - {proto: udp, port: "53317"}
   # Every app, on or off (docs/MACHINE-SETUP.md). List them all: a lab's
   # settings replace the default list as a whole.
   desktop_apps:
     firefox: true
     chromium: false
     thunderbird: false
-    libreoffice: true
     vlc: true
-    keepassxc: true
     kdeconnect: true
     vscodium: true
     flatpak: true
