@@ -105,10 +105,10 @@ ICONS = {
     "laptop": "M4 5h16v10H4zM2 19h20",
     "server": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
     "shield": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-    "key": "M15 7a4 4 0 1 0-3.9 5L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 0 15 7z",
+    "lock": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
     "globe": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
     "dns": "M4 6h16M4 12h16M4 18h10",
-    "net": "M12 3v6M5 21v-4h14v4M12 9a3 3 0 1 0 0 .01M12 12v5",
+    "net": "M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 8v4M12 12l-5.5 4.2M12 12l5.5 4.2",
 }
 
 
@@ -237,12 +237,12 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
     nginx_x, lego_x = SERVER_X + PAD, SERVER_X + PAD + half + GAP
     body.append(rect(nginx_x, y, half, EDGE_H, "edge", 10))
     body.append(icon("shield", nginx_x + 14, y + 20, 22))
-    body.append(text(nginx_x + 48, y + 28, "nginx · entry point", "name", half - 60))
+    body.append(text(nginx_x + 48, y + 28, "Entry point (nginx)", "name", half - 60))
     body.append(text(nginx_x + 48, y + 47, "TLS 1.3, X25519MLKEM768, routes by name", "meta", half - 60, size=12))
     body.append(rect(lego_x, y, half, EDGE_H, "edge", 10))
-    body.append(icon("key", lego_x + 14, y + 20, 22))
-    body.append(text(lego_x + 48, y + 28, "lego · certificate", "name", half - 60))
-    body.append(text(lego_x + 48, y + 47, f"*.{domain}, renewed daily", "meta", half - 60, size=12))
+    body.append(icon("lock", lego_x + 14, y + 20, 22))
+    body.append(text(lego_x + 48, y + 28, "Certificates (lego)", "name", half - 60))
+    body.append(text(lego_x + 48, y + 47, f"*.{domain} from Let's Encrypt", "meta", half - 60, size=12))
     anchors = {"nginx": (nginx_x, y + EDGE_H // 2), "lego": (lego_x + half, y + EDGE_H // 2)}
     route_top = y + EDGE_H
     y += EDGE_H + 30
@@ -327,7 +327,7 @@ def main() -> None:
 
     # Outbound: what each server reaches on the internet.
     outside = [
-        ("Let's Encrypt", "certificate authority (ACME)", "key"),
+        ("Let's Encrypt", "certificate authority (ACME)", "lock"),
         ("DNS provider", "wildcard A, challenge TXT", "dns"),
         ("Tailscale", "coordination server", "net"),
         ("Image registries", "pinned images, pulled on deploy", "globe"),

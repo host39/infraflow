@@ -34,7 +34,10 @@ down, more applications fill the server's columns.
   and the firewall drops tailnet traffic that arrives from the LAN. Public DNS
   holds one wildcard record pointing at that private address.
 - **Real certificates**: one Let's Encrypt wildcard certificate by DNS-01,
-  renewed daily by lego, so service names never show up in certificate logs.
+  renewed daily, so service names never show up in certificate logs.
+  [lego](https://go-acme.github.io/lego/) is the small open-source program
+  (like certbot) that requests the certificate and proves you own the domain
+  with a temporary DNS record; nginx then serves it.
   Cloudflare works out of the box; other providers in
   [DNS providers](docs/dns-providers.md).
 - **Modern TLS**: TLS 1.3 preferred, hybrid post-quantum key exchange
