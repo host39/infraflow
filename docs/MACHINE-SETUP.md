@@ -10,7 +10,7 @@ laptop, the desktop. Each part is a platform service in
 | --- | --- | --- |
 | `system` | Yes | Yes |
 | `ssh` | Hardens the SSH server | Adds an SSH entry per server |
-| `firewall` | Inbound only on the tailnet | Inbound only what the laptop asked for |
+| `firewall` | Inbound only on the tailnet, per machine | Inbound only what the laptop asked for, per machine |
 | `tailscale` | Yes | Yes |
 | `docker` | Yes | No |
 | `desktop` | No | KDE Plasma and common apps |
@@ -73,44 +73,116 @@ ssh-keygen -t ed25519         # without one; set a passphrase
 
 ## Firewall
 
-nftables, inbound only; outbound stays open. Both kinds accept replies,
-loopback, ICMP and Tailscale's direct-connection port.
+Every machine gets its own nftables rules, inbound only; outbound stays
+open. The rules come from three layers, the later one winning:
 
-- **Servers** answer SSH, HTTP and HTTPS on the tailnet, and SSH on every
-  interface while `firewall_ssh_from: any` (the first deploy). Packets for the
-  tailnet address that arrive from the LAN are dropped.
-- **Clients** answer nothing else, except the ports their apps need: KDE
-  Connect's when the desktop has it on, and `firewall_lan_ports`.
+1. **What every machine accepts:** replies to its own traffic, loopback,
+   ICMP and Tailscale's direct-connection port (41641/udp). Everything else
+   is dropped.
+2. **Defaults for the machine's kind**, in
+   `services/platform/firewall/defaults/main.yml`:
 
-| Setting | Default | Notes |
-| --- | --- | --- |
-| `firewall_ssh_from` | `any` | Servers: set `tailnet` after the first deploy |
-| `firewall_lan_interfaces` | `en*`, `eth*`, `wl*` | Interfaces facing the LAN |
-| `firewall_lan_ports` | `[]` | Extra inbound ports, as `{proto: tcp, port: "8080"}` |
+   | Setting | Server default | Client default |
+   | --- | --- | --- |
+   | `firewall_tailnet_ports` | 22, 80, 443 over Tailscale | none |
+   | `firewall_ssh_from` | `any` (until the first deploy is done) | `tailnet` |
+   | `firewall_lan_ports` | none | none, plus KDE Connect's 1714-1764 when it is on |
+   | `firewall_extra_rules` | none | none |
+
+3. **The machine's own `lab.yml`**, under `settings:`. Anything set there
+   replaces the default for that machine only.
+
+On servers, packets for the tailnet address that arrive from the LAN are
+dropped before Docker sees them, so a container port published on the
+tailnet address (as nginx's are) answers only over Tailscale, even though
+Docker's own rules sit outside this firewall. Publish container ports only on
+`infraflow_listen_address`, never on `0.0.0.0`.
+
+### Worked Example
+
+server-1 also serves a game server on the tailnet, and only SSH over
+Tailscale once it has joined:
+
+```yaml
+# labs/server-1/lab.yml
+settings:
+  firewall_ssh_from: tailnet
+  firewall_tailnet_ports:          # replaces 22, 80, 443: list them all
+    - {proto: tcp, port: "22"}
+    - {proto: tcp, port: "80"}
+    - {proto: tcp, port: "443"}
+    - {proto: udp, port: "27015"}
+```
+
+laptop-1 shares files with phones on the home network (LocalSend):
+
+```yaml
+# labs/laptop-1/lab.yml
+settings:
+  firewall_lan_ports:
+    - {proto: tcp, port: "53317"}
+    - {proto: udp, port: "53317"}
+```
+
+For anything the lists cannot say, `firewall_extra_rules` takes raw nftables
+lines, for example `ip saddr 192.0.2.0/24 tcp dport 8080 accept`.
+
+### Check What Is Applied
+
+Preview the change before it happens, then look at the live rules:
+
+```sh
+make deploy LAB=laptop-1 ARGS="--check --diff"   # shows the new /etc/nftables.conf
+sudo nft list table inet infraflow                # on the machine: the rules in force
+```
+
+The deploy checks the new rules with `nft -c` before it loads them, so a typo
+never takes the firewall down. SSH cannot be locked out by a port list: on a
+server, port 22 stays open on the tailnet in the defaults, and on every
+interface while `firewall_ssh_from: any`. If you replace
+`firewall_tailnet_ports`, keep 22 in it.
 
 ## Desktop
 
-KDE Plasma (Debian's `task-kde-desktop`) and the apps most people install,
-each on or off:
+KDE Plasma from Debian (`task-kde-desktop`), set up the way most people
+want it:
+
+- the SDDM login screen with the Breeze theme, booting straight to it,
+- NetworkManager managing every network, with Plasma's network settings,
+- the KDE portal, so Flatpak apps and file dialogs fit in.
+
+Then the parts of a working desktop, each on or off in `desktop_features`:
+
+| Feature | Default | What it installs or sets |
+| --- | --- | --- |
+| `audio` | on | PipeWire with PulseAudio and JACK support, Plasma's volume settings |
+| `bluetooth` | on | BlueZ and Plasma's Bluetooth settings, started at boot |
+| `printing` | on | CUPS with network printer discovery and Plasma's print manager |
+| `fonts` | on | Noto (all scripts and color emoji), Liberation, DejaVu |
+| `codecs` | on | GStreamer plugins and FFmpeg for audio and video |
+| `video_acceleration` | on | VA-API drivers (Mesa, and Intel's on Intel machines) |
+| `firmware_updates` | on | fwupd, shown in Discover |
+| `power` | on | Power profiles; closing the lid suspends, docked or not |
+| `wallet_unlock` | on | KWallet opens with the login password |
+
+And the apps most people install, each on or off in `desktop_apps`:
 
 | App | Default | Source |
 | --- | --- | --- |
 | `firefox` | on | Debian (`firefox-esr`) |
 | `chromium` | off | Debian |
 | `thunderbird` | off | Debian |
-| `libreoffice` | on | Debian |
 | `vlc` | on | Debian |
-| `keepassxc` | on | Debian |
 | `kdeconnect` | on | Debian; opens ports 1714-1764 in the firewall |
 | `vscodium` | on | The VSCodium apt repository |
-| `flatpak` | on | Debian, with Flathub added |
+| `flatpak` | on | Debian, with Flathub added and Flatpak apps in Discover |
 | `dev_tools` | on | Debian: `build-essential`, Python venv and `pipx` |
 
-Set `desktop_apps` in the laptop's `settings:`. A lab's setting replaces the
-whole list, so list every app, as `labs/laptop-1/lab.yml` does.
-`desktop_environment: none` skips KDE and installs only the apps.
-`desktop_vscodium_extensions` installs VSCodium extensions by their Open VSX
-id.
+Anything else comes from Discover or Flathub. A lab's `desktop_features` or
+`desktop_apps` replaces the whole list, so list every entry, as
+`labs/laptop-1/lab.yml` does for the apps. `desktop_environment: none` skips
+KDE and installs only the apps. `desktop_vscodium_extensions` installs
+VSCodium extensions by their Open VSX id.
 
 ## Deploy a Laptop
 

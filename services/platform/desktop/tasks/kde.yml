@@ -1,0 +1,92 @@
+---
+# KDE Plasma from Debian, and the pieces a laptop needs to work well with it.
+- name: Install KDE Plasma and the parts that are on
+  ansible.builtin.apt:
+    name: "{{ ['task-kde-desktop', 'sddm', 'plasma-nm', 'xdg-desktop-portal-kde']
+              + (desktop_feature_packages | dict2items | selectattr('key', 'in', desktop_features_on)
+                 | map(attribute='value') | flatten) }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  vars:
+    desktop_features_on: "{{ desktop_features | dict2items | selectattr('value') | map(attribute='key') | list }}"
+    desktop_feature_packages:
+      audio: [pipewire-audio, pipewire-jack, wireplumber, plasma-pa]
+      bluetooth: [bluez, bluedevil]
+      printing: [cups, cups-browsed, print-manager, system-config-printer-common]
+      fonts: [fonts-noto, fonts-noto-color-emoji, fonts-liberation2, fonts-dejavu]
+      codecs: [gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly,
+               gstreamer1.0-libav, ffmpeg, libavcodec-extra]
+      video_acceleration: "{{ ['mesa-va-drivers', 'vainfo']
+                              + (['intel-media-va-driver'] if 'GenuineIntel' in ansible_processor else []) }}"
+      firmware_updates: [fwupd, plasma-discover]
+      power: [power-profiles-daemon]
+      wallet_unlock: [libpam-kwallet5, libpam-kwallet-common]
+
+- name: Create the configuration folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /etc/sddm.conf.d
+    - /etc/NetworkManager/conf.d
+    - /etc/systemd/logind.conf.d
+
+- name: Use the Breeze login screen
+  ansible.builtin.copy:
+    dest: /etc/sddm.conf.d/10-infraflow.conf
+    content: |
+      [Theme]
+      Current=breeze
+      [General]
+      Numlock=on
+    mode: "0644"
+
+- name: Start the login screen at boot
+  ansible.builtin.systemd_service:
+    name: sddm
+    enabled: true
+
+- name: Boot to the desktop
+  ansible.builtin.file:
+    src: /lib/systemd/system/graphical.target
+    dest: /etc/systemd/system/default.target
+    state: link
+
+- name: Let NetworkManager manage every network
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/10-infraflow.conf
+    content: |
+      [ifupdown]
+      managed=true
+    mode: "0644"
+
+- name: Start the printing and Bluetooth services at boot
+  ansible.builtin.systemd_service:
+    name: "{{ item.service }}"
+    enabled: true
+    state: started
+  loop:
+    - {service: cups, feature: printing}
+    - {service: bluetooth, feature: bluetooth}
+  loop_control:
+    label: "{{ item.service }}"
+  when: desktop_features[item.feature] | default(false)
+
+- name: Suspend when the lid closes, docked or on power
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/10-infraflow.conf
+    content: |
+      [Login]
+      HandleLidSwitch=suspend
+      HandleLidSwitchExternalPower=suspend
+      HandlePowerKey=suspend
+    mode: "0644"
+  when: desktop_features.power | default(false)
+
+- name: Show Flatpak apps in Discover
+  ansible.builtin.apt:
+    name: plasma-discover-backend-flatpak
+    state: present
+  when: desktop_apps.flatpak | default(false)
