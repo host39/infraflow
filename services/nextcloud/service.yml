@@ -1,0 +1,25 @@
+---
+# Nextcloud: files, calendars and contacts, with PostgreSQL and Valkey.
+# How a service folder works: docs/adding-a-service.md
+name: Nextcloud
+subdomain: cloud
+# nginx forwards to this network alias and port on the edge network.
+upstream: nextcloud:80
+# Each value comes from the secrets file as nextcloud_<name>.
+secrets:
+  - admin_password
+  - db_password
+  - valkey_password
+# Extra templates rendered into the service folder.
+files:
+  - src: valkey.conf.j2
+    dest: secrets/valkey.conf
+    mode: "0444"
+proxy:
+  max_body_size: 16G
+  read_timeout: 3600s
+  extra:
+    - proxy_buffering off;
+    - proxy_request_buffering off;
+# The first start installs Nextcloud, which takes a few minutes.
+wait_timeout: 900

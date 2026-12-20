@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Renew the infraflow certificate and reload nginx
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory={{ certs_dir }}
+ExecStart=/usr/bin/docker compose run --rm lego run
+ExecStartPost=/usr/bin/docker compose --project-directory {{ infraflow_root }}/proxy exec -T nginx nginx -s reload

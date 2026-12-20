@@ -1,0 +1,14 @@
+{% set records = {'ns': infraflow_listen_address} %}
+{% for name, svc in infraflow_service_defs.items() %}
+{%   set _ = records.update({svc.subdomain: infraflow_listen_address}) %}
+{% endfor %}
+; {{ ansible_managed }}
+$ORIGIN {{ infraflow_domain }}.
+$TTL 300
+@   IN SOA ns.{{ infraflow_domain }}. hostmaster.{{ infraflow_domain }}. (
+        {{ (records | to_json | hash('md5'))[:7] | int(base=16) }} ; serial, changes with the records
+        3600 600 604800 300 )
+@   IN NS ns.{{ infraflow_domain }}.
+{% for name, address in records | dictsort %}
+{{ name }}  IN A {{ address }}
+{% endfor %}

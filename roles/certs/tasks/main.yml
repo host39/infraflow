@@ -1,0 +1,83 @@
+---
+- name: Check the certificate settings
+  ansible.builtin.assert:
+    that:
+      - certs_email is defined
+      - certs_dns_provider is defined
+      - dns_provider_env is defined
+    fail_msg: Set certs_email and certs_dns_provider in the inventory and dns_provider_env in the secrets file.
+
+- name: Create the certificate folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ certs_dir }}"
+    - "{{ certs_dir }}/data"
+
+- name: Write the DNS provider credentials
+  ansible.builtin.copy:
+    dest: "{{ certs_dir }}/provider.env"
+    content: |
+      {% for key, value in dns_provider_env | dictsort %}
+      {{ key }}={{ value }}
+      {% endfor %}
+    mode: "0600"
+  no_log: true
+
+- name: Write the certificate compose file
+  ansible.builtin.template:
+    src: compose.yaml
+    dest: "{{ certs_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Write the test-only additions
+  ansible.builtin.template:
+    src: compose.override.yaml.j2
+    dest: "{{ certs_dir }}/compose.override.yaml"
+    mode: "0644"
+  when: certs_test_additions
+
+- name: Remove test-only additions that are no longer set
+  ansible.builtin.file:
+    path: "{{ certs_dir }}/compose.override.yaml"
+    state: absent
+  when: not certs_test_additions
+
+- name: Read the current certificate
+  ansible.builtin.stat:
+    path: "{{ certs_dir }}/data/certificates/infraflow.crt"
+  register: certs_before
+
+# lego only contacts the CA when the certificate is missing or due.
+- name: Get or renew the certificate
+  ansible.builtin.command:
+    cmd: docker compose run --rm lego run --no-random-sleep
+    chdir: "{{ certs_dir }}"
+  changed_when: false
+
+- name: Check whether the certificate changed
+  ansible.builtin.stat:
+    path: "{{ certs_dir }}/data/certificates/infraflow.crt"
+  register: certs_after
+  changed_when: certs_after.stat.checksum | default('') != certs_before.stat.checksum | default('')
+  notify: Reload nginx for the new certificate
+
+- name: Install the renewal service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - infraflow-certs.service
+    - infraflow-certs.timer
+  tags: [certs-timer]
+
+- name: Renew every day
+  ansible.builtin.systemd_service:
+    name: infraflow-certs.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  tags: [certs-timer]

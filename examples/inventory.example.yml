@@ -1,0 +1,27 @@
+---
+# Copy to ~/.config/infraflow/inventory.yml and fill it in there.
+# Never commit the copy: it describes your machines.
+all:
+  vars:
+    # The lab domain. Lab names live only in the lab's own DNS; public DNS
+    # holds just the short-lived records the certificate check needs.
+    infraflow_domain: lab.example.com
+    infraflow_secrets_file: "{{ lookup('ansible.builtin.env', 'INFRAFLOW_HOME') }}/secrets.sops.yaml"
+    # Certificates: the CA's contact address and your DNS provider's lego code
+    # (docs/dns-providers.md).
+    certs_email: admin@example.com
+    certs_dns_provider: cloudflare
+  children:
+    servers:
+      hosts:
+        server-1:
+          # The first deploy reaches the server over the LAN. Once it has
+          # joined the tailnet, switch to its tailnet name (server-1) and set
+          # base_firewall_ssh_from: tailnet.
+          ansible_host: 192.0.2.10
+          ansible_user: admin
+          infraflow_services: [nextcloud]
+    clients:
+      # Not configured by the playbook yet; listed so the diagram shows them.
+      hosts:
+        laptop-1:

@@ -1,0 +1,7 @@
+---
+- name: Deploy each enabled service
+  ansible.builtin.include_tasks: deploy.yml
+  loop: "{{ infraflow_service_defs | dict2items }}"
+  loop_control:
+    loop_var: service
+    label: "{{ service.key }}"

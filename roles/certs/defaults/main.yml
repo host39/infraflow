@@ -1,0 +1,19 @@
+---
+certs_dir: "{{ infraflow_root }}/certs"
+# One wildcard certificate for every name in the lab domain, from an ACME CA
+# by DNS-01. Public certificate logs show only *.<infraflow_domain>.
+certs_acme_server: https://acme-v02.api.letsencrypt.org/directory
+# The account email the CA may use for expiry notices.
+# certs_email: admin@example.com
+# The lego DNS provider code and its credentials. Run
+#   docker run --rm goacme/lego dnshelp
+# for the list; the credentials go in the secrets file as dns_provider_env.
+# certs_dns_provider: cloudflare
+# Public resolvers for the propagation check. The server's own resolver may
+# send the lab domain to CoreDNS, which never holds the challenge record.
+certs_dns_resolvers: "1.1.1.1:53,9.9.9.9:53"
+# Only for tests: extra lego settings, mounts and networks.
+certs_extra_env: {}
+certs_extra_volumes: []
+certs_networks: []
+certs_test_additions: "{{ (certs_extra_env | length + certs_extra_volumes | length + certs_networks | length) > 0 }}"

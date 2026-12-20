@@ -1,0 +1,11 @@
+# Findings accepted after review. Each entry names the reason and expires,
+# so it is looked at again.
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths:
+      - usr/local/bin/gosu
+    statement: >-
+      Go standard library in gosu inside the postgres image. gosu runs once at
+      container start to drop root and handles no network or untrusted input.
+      No newer postgres image fixes it yet.
+    expired_at: 2027-01-31

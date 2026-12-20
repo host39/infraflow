@@ -1,0 +1,8 @@
+profile: production
+exclude_paths:
+  - .cache/
+  - .github/
+  - ci/acme-test/
+  - examples/
+  - services/
+  - roles/*/templates/

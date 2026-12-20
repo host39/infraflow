@@ -1,0 +1,14 @@
+# Private data lives outside the repo (see docs/secrets.md). These patterns
+# are a second line of defence in case something is copied in by mistake.
+/inventory.yml
+/group_vars/
+/host_vars/
+*.sops.yaml
+*.age
+age.key
+secrets*.yml
+!examples/secrets.example.yml
+.env
+*.retry
+/.cache/
+__pycache__/

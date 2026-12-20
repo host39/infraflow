@@ -1,0 +1,2 @@
+---
+dns_dir: "{{ infraflow_root }}/dns"
