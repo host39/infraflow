@@ -1,0 +1,19 @@
+---
+# Every machine, its group and how the deployer reaches it. What happens to
+# each one is in main.yml; its settings are in labs/<machine>/lab.yml.
+servers:
+  hosts:
+    server-1:
+      # The first deploy goes over the LAN. Once the server is on the tailnet,
+      # change this to its tailnet name, server-1.
+      ansible_host: 192.0.2.10
+      ansible_user: admin
+clients:
+  hosts:
+    laptop-1:
+      # The laptop is the deployer, so the deploy runs on it directly. The
+      # user is your own account: it gets the SSH entries and the VSCodium
+      # extensions.
+      ansible_host: localhost
+      ansible_connection: local
+      ansible_user: admin
