@@ -27,16 +27,16 @@
 <text x="406" y="195" class="big" text-anchor="start">server-1</text>
 <text x="406" y="213" class="meta" text-anchor="start">server · system, tailscale, docker, lego, nginx</text>
 <rect x="918" y="186" width="174" height="24" rx="12" class="badge"/><path transform="translate(926 191) scale(0.583333)" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" class="icon"/><text x="944" y="202" class="badge-text" text-anchor="start">nftables: tailnet only</text>
-<rect x="819" y="186" width="91" height="24" rx="12" class="badge"/><path transform="translate(827 191) scale(0.583333)" d="M12 3v6M5 21v-4h14v4M12 9a3 3 0 1 0 0 .01M12 12v5" class="icon"/><text x="845" y="202" class="badge-text" text-anchor="start">Tailscale</text>
+<rect x="819" y="186" width="91" height="24" rx="12" class="badge"/><path transform="translate(827 191) scale(0.583333)" d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 8v4M12 12l-5.5 4.2M12 12l5.5 4.2" class="icon"/><text x="845" y="202" class="badge-text" text-anchor="start">Tailscale</text>
 <text x="372" y="248" class="section" text-anchor="start">EDGE</text>
 <rect x="372" y="258" width="352" height="64" rx="10" class="edge"/>
 <path transform="translate(386 278) scale(0.916667)" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" class="icon"/>
-<text x="420" y="286" class="name" text-anchor="start">nginx · entry point</text>
+<text x="420" y="286" class="name" text-anchor="start">Entry point (nginx)</text>
 <text x="420" y="305" class="meta" text-anchor="start">TLS 1.3, X25519MLKEM768, routes by name</text>
 <rect x="740" y="258" width="352" height="64" rx="10" class="edge"/>
-<path transform="translate(754 278) scale(0.916667)" d="M15 7a4 4 0 1 0-3.9 5L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 0 15 7z" class="icon"/>
-<text x="788" y="286" class="name" text-anchor="start">lego · certificate</text>
-<text x="788" y="305" class="meta" text-anchor="start">*.lab.example.com, renewed daily</text>
+<path transform="translate(754 278) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
+<text x="788" y="286" class="name" text-anchor="start">Certificates (lego)</text>
+<text x="788" y="305" class="meta" text-anchor="start">*.lab.example.com from Let&#x27;s Encrypt</text>
 <text x="372" y="356" class="section" text-anchor="start">APPLICATIONS · 1</text>
 <path d="M522 322 L522 360" class="route" marker-end="url(#arrow-link)"/>
 <text x="532" y="354" class="link-label" text-anchor="start">routes each name to its application</text>
@@ -62,7 +62,7 @@
 <text x="104" y="213" class="meta" text-anchor="start">client · tailscale</text>
 <text x="1168" y="140" class="section" text-anchor="start">INTERNET · OUTBOUND ONLY</text>
 <rect x="1168" y="168" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 187) scale(0.916667)" d="M15 7a4 4 0 1 0-3.9 5L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 0 15 7z" class="icon"/>
+<path transform="translate(1182 187) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
 <text x="1216" y="194" class="name" text-anchor="start">Let&#x27;s Encrypt</text>
 <text x="1216" y="212" class="meta" text-anchor="start">certificate authority (ACME)</text>
 <rect x="1168" y="244" width="280" height="60" rx="10" class="outside"/>
@@ -70,7 +70,7 @@
 <text x="1216" y="270" class="name" text-anchor="start">DNS provider</text>
 <text x="1216" y="288" class="meta" text-anchor="start">wildcard A, challenge TXT</text>
 <rect x="1168" y="320" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 339) scale(0.916667)" d="M12 3v6M5 21v-4h14v4M12 9a3 3 0 1 0 0 .01M12 12v5" class="icon"/>
+<path transform="translate(1182 339) scale(0.916667)" d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 8v4M12 12l-5.5 4.2M12 12l5.5 4.2" class="icon"/>
 <text x="1216" y="346" class="name" text-anchor="start">Tailscale</text>
 <text x="1216" y="364" class="meta" text-anchor="start">coordination server</text>
 <rect x="1168" y="396" width="280" height="60" rx="10" class="outside"/>
