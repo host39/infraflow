@@ -7,6 +7,11 @@
 system_hostname: laptop-1        # "" leaves the name as it is
 system_extra_packages: []
 
+# Hardening: no reboot by itself (KDE asks you), all services kept.
+hardening_auto_reboot: false
+hardening_auto_reboot_time: "04:30"
+hardening_disabled_services: []
+
 # SSH client: the account whose ~/.ssh/config gets an entry per server.
 ssh_client_user: admin
 
@@ -21,6 +26,13 @@ firewall_lan_ports:
   - {proto: tcp, port: "1714-1764"}
   - {proto: udp, port: "1714-1764"}
 firewall_extra_rules: []
+# Outbound from the laptop: drop all but these kinds of traffic (accept lets
+# everything out). The tailnet is always allowed. web is browsing, apt and
+# Flathub; mail is IMAP and SMTP submission; mdns and printing find and use
+# printers; calls is video and voice calls (WebRTC, any high UDP port).
+firewall_outbound: drop
+firewall_allow_out: [web, dns, ntp, tailscale, ssh, mail, mdns, printing, kdeconnect, calls]
+firewall_extra_out_rules: []
 
 # Desktop: kde installs KDE Plasma and the features below; none installs
 # only the apps.
@@ -44,6 +56,11 @@ desktop_apps:
   vscodium: true            # from the VSCodium apt repository
   flatpak: true             # with Flathub, and Flatpak apps in Discover
   dev_tools: true           # build-essential, Python venv and pipx
+# Lock the screen after this many idle minutes, and on resume.
+desktop_lock_minutes: 5
+# Folders no Flatpak app gets, whatever it asks for (host = the whole file
+# system). Apps still open files through the file picker.
+desktop_flatpak_deny: [host, host-os, host-etc]
 # The account that gets the VSCodium extensions, and the extensions by Open
 # VSX id.
 desktop_user: admin

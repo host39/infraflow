@@ -3,7 +3,8 @@
 #   - lets services bind the tailnet address even before Tailscale is up at boot
 #   - creates /srv/infraflow (infraflow_root), where every application lives
 #   - installs Docker Engine and Compose from Docker's apt repository and
-#     writes /etc/docker/daemon.json (when docker_install is true)
+#     writes /etc/docker/daemon.json (when docker_install is true): no new
+#     privileges in any container, no userland proxy, no default-bridge chatter
 - name: Let services bind the tailnet address before Tailscale is up at boot
   ansible.posix.sysctl:
     name: net.ipv4.ip_nonlocal_bind
@@ -61,6 +62,12 @@
         docker_daemon:
           log-driver: local
           live-restore: true
+          # No container gains privileges through setuid programs.
+          no-new-privileges: true
+          # Published ports go straight through the kernel, no proxy process.
+          userland-proxy: false
+          # Containers on Docker's default bridge cannot reach each other.
+          icc: false
       register: docker_config
 
     - name: Start Docker at boot

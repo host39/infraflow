@@ -1,0 +1,114 @@
+---
+# Hardening, on every machine (docs/SECURITY-HARDENING.md says how to loosen
+# each part). What it does:
+#   - installs only security updates by itself, cleans old kernels, and
+#     reboots at system_auto_reboot_time when an update needs it (if on)
+#   - writes kernel settings to /etc/sysctl.d/70-infraflow.conf
+#   - keeps AppArmor on, so Docker's and Debian's profiles stay enforced
+#   - installs auditd with rules for accounts, sudo, SSH, the firewall,
+#     Docker, the clock and kernel modules (if system_audit)
+#   - stops and masks the services in hardening_disabled_services
+#   - installs Lynis for `make audit`
+#   - on a client, warns when the root disk is not encrypted
+- name: Choose which updates install by themselves, and when to reboot
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52infraflow-upgrades
+    content: |
+      // Written by Infraflow: services/platform/hardening/tasks.yml
+      // Read after Debian's 50unattended-upgrades, so these values win.
+      Unattended-Upgrade::Origins-Pattern {
+      {% for origin in hardening_update_origins %}
+              "{{ origin }}";
+      {% endfor %}
+      };
+      Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+      Unattended-Upgrade::Remove-Unused-Dependencies "true";
+      Unattended-Upgrade::Automatic-Reboot "{{ hardening_auto_reboot | bool | lower }}";
+      Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+      Unattended-Upgrade::Automatic-Reboot-Time "{{ hardening_auto_reboot_time }}";
+    mode: "0644"
+
+- name: Write the kernel settings
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/70-infraflow.conf
+    content: |
+      # Written by Infraflow: services/platform/hardening/tasks.yml
+      {% for key, value in hardening_sysctl | dictsort %}
+      {{ key }} = {{ value }}
+      {% endfor %}
+    mode: "0644"
+  register: hardening_kernel
+
+- name: Apply the kernel settings
+  ansible.builtin.command: sysctl -p /etc/sysctl.d/70-infraflow.conf
+  when: hardening_kernel.changed
+  changed_when: true
+
+- name: Keep AppArmor on
+  ansible.builtin.systemd_service:
+    name: apparmor
+    enabled: true
+    state: started
+  when: hardening_apparmor
+
+- name: Set up the audit log
+  when: hardening_audit
+  block:
+    - name: Install auditd
+      ansible.builtin.apt:
+        name: [auditd, audispd-plugins]
+        state: present
+
+    - name: Write the audit rules
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/services/platform/hardening/audit.rules"
+        dest: /etc/audit/rules.d/50-infraflow.rules
+        mode: "0640"
+      register: hardening_rules
+
+    - name: Start auditd at boot
+      ansible.builtin.systemd_service:
+        name: auditd
+        enabled: true
+        state: started
+
+    - name: Load the audit rules
+      ansible.builtin.command: augenrules --load
+      when: hardening_rules.changed
+      changed_when: true
+
+- name: Find the installed services
+  ansible.builtin.service_facts:
+
+- name: Stop and mask unused services
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+    masked: true
+  loop: "{{ hardening_disabled_services | select('in', ansible_facts.services) | list }}"
+
+- name: Install Lynis
+  ansible.builtin.apt:
+    name: lynis
+    state: present
+
+- name: Check that the root disk is encrypted
+  when: "'clients' in group_names"
+  block:
+    - name: Read what / sits on
+      ansible.builtin.shell: lsblk --inverse --noheadings --output TYPE "$(findmnt --noheadings --output SOURCE /)"
+      register: hardening_disks
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Warn when the root disk is not encrypted
+      ansible.builtin.debug:
+        msg: >-
+          WARNING: / on {{ inventory_hostname }} is not on an encrypted (LUKS) volume. A lost laptop
+          gives away everything on it. Reinstall with "Guided, use entire disk and set up encrypted
+          LVM" (docs/SECURITY-HARDENING.md).
+      when:
+        - hardening_disks.rc == 0
+        - "'crypt' not in hardening_disks.stdout_lines | map('trim') | list"

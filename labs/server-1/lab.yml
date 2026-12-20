@@ -7,8 +7,17 @@
 system_hostname: server-1        # "" leaves the name as it is
 system_extra_packages: []
 
+# Hardening: reboot by itself at this time when an update needs it, and
+# stop and mask services a server has no use for.
+hardening_auto_reboot: true
+hardening_auto_reboot_time: "04:30"
+hardening_disabled_services: [avahi-daemon.service, avahi-daemon.socket, cups.service, cups.socket,
+                              cups-browsed.service, bluetooth.service, ModemManager.service]
+
 # SSH server: who may log in. The deploy user must be one of them.
 ssh_allow_users: [admin]
+# Port forwarding through SSH (ssh -L, -R, -D). Off: no tunnels through the server.
+ssh_allow_forwarding: false
 
 # Firewall, inbound only (docs/MACHINE-SETUP.md, "Firewall").
 # Ports answered over the tailnet: SSH, and HTTP and HTTPS for nginx.
@@ -24,6 +33,13 @@ firewall_lan_ports: []
 # Raw nftables lines for anything else, for example:
 #   ip saddr 192.0.2.0/24 tcp dport 8080 accept
 firewall_extra_rules: []
+# Outbound from the server itself: drop all but these kinds of traffic
+# (accept lets everything out). The tailnet is always allowed. Containers'
+# traffic is not affected. web covers apt, image pulls, Let's Encrypt and
+# Tailscale's coordination and relays.
+firewall_outbound: drop
+firewall_allow_out: [web, dns, ntp, tailscale]
+firewall_extra_out_rules: []
 
 # Docker: install Docker Engine and Compose (false where it is already there).
 docker_install: true

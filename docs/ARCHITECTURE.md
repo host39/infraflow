@@ -39,7 +39,7 @@ labs/
   laptop-1/lab.yml        every setting of laptop-1, the KDE laptop
 services/
   platform/               what runs on the host; one task file each
-    secrets/ system/ ssh/ firewall/ tailscale/ docker/ desktop/
+    secrets/ system/ hardening/ ssh/ firewall/ tailscale/ docker/ desktop/
   applications/           what runs in Docker
     deploy.yml            how every application is deployed
     lego/ nginx/ nextcloud/   service.yml, compose.yaml, own steps
@@ -76,6 +76,7 @@ runs in Docker containers, as the Host and Docker areas in the diagram show.
 | [DNS Providers](DNS-PROVIDERS.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
 | [Tailscale](TAILSCALE.md) | Tailnet policy, auth keys, clients |
 | [Secrets](SECRETS.md) | Where secrets live and how they reach the server |
+| [Security Hardening](SECURITY-HARDENING.md) | Firewall both ways, SSH, updates, kernel, audit log, containers, laptop |
 | [Machine Setup](MACHINE-SETUP.md) | System basics, SSH, firewall, KDE desktop and apps |
 | [Adding Services and Machines](ADDING-SERVICES.md) | New applications, new machines, platform services |
 | [Updates](UPDATES.md) | Dependabot, cooldowns, vulnerability scans |

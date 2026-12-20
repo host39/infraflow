@@ -51,6 +51,9 @@ start: false               # optional: never started by the deploy (lego)
   `./secrets/<name>`), never from plain environment values.
 - Give every container a healthcheck: the deploy waits for all of them.
 - Publish no ports. nginx is the only entry point.
+- Drop every capability (`cap_drop: [ALL]`) and add back only what the
+  entrypoint needs; use `read_only: true` with `tmpfs` where the image allows
+  it; never mount the Docker socket.
 - Keep data in folders next to the compose file (`./data`), so later backup
   steps find everything in `/srv/infraflow/<name>`.
 
@@ -63,7 +66,7 @@ machine. Keep `{{ }}` inside quoted strings so the file stays valid YAML.
 Add a step to the server's play in `main.yml`, after nginx:
 
 ```yaml
-    # 10. Example App at https://app.lab.example.com.
+    # 12. Example App at https://app.lab.example.com.
     - name: Application example-app
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: example-app}
@@ -101,6 +104,7 @@ in `labs/common.yml` or the machine's `lab.yml`.
 | --- | --- | --- |
 | `secrets` | `secrets/tasks.yml` | Loads the encrypted secrets on the deployer |
 | `system` | `system/tasks.yml` | Hostname, time zone, locale, clock sync, microcode, common tools, automatic security updates |
+| `hardening` | `hardening/tasks.yml` | Update and reboot policy, kernel settings, AppArmor, audit log, unused services, Lynis |
 | `ssh` | `ssh/server.yml`, `ssh/client.yml` | Servers: keys only, no root, allowed users; clients: an SSH entry per server |
 | `firewall` | `firewall/tasks.yml` | nftables, inbound only what `lab.yml` opens |
 | `tailscale` | `tailscale/tasks.yml` | Joins the tailnet; its address becomes the listen address of everything else |

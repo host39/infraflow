@@ -30,26 +30,34 @@
       ansible.builtin.import_tasks: services/platform/system/tasks.yml
       tags: [system]
 
-    # 3. SSH server: keys only, no root login, only the listed users,
-    #    post-quantum key exchange. Checks first that you cannot lock yourself out.
+    # 3. Hardening: security updates only, reboot at 04:30 when needed, kernel
+    #    settings, AppArmor, the audit log, unused services masked, Lynis.
+    - name: Hardening
+      ansible.builtin.import_tasks: services/platform/hardening/tasks.yml
+      tags: [hardening]
+
+    # 4. SSH server: keys only, no root login, only the listed users, no
+    #    forwarding, post-quantum key exchange, penalties for failed logins.
+    #    Checks first that you cannot lock yourself out.
     - name: SSH server
       ansible.builtin.import_tasks: services/platform/ssh/server.yml
       tags: [ssh]
 
-    # 4. Firewall (nftables): inbound only SSH, HTTP and HTTPS over the
-    #    tailnet, plus SSH from the LAN until you close it. Outbound stays open.
+    # 5. Firewall (nftables): inbound only SSH, HTTP and HTTPS over the
+    #    tailnet, plus SSH from the LAN until you close it. Outbound only web,
+    #    DNS, NTP and Tailscale; anything to the tailnet.
     - name: Firewall
       ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
       tags: [firewall]
 
-    # 5. Tailscale: install it, join the tailnet once with the auth key, and
+    # 6. Tailscale: install it, join the tailnet once with the auth key, and
     #    read the tailnet address that every service below listens on.
     - name: Tailscale
       ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
       tags: [tailscale]
 
-    # 6. Docker: install Docker Engine and Compose from Docker's repository,
-    #    create /srv/infraflow, where every application lives.
+    # 7. Docker: install Docker Engine and Compose from Docker's repository,
+    #    no new privileges in containers, create /srv/infraflow.
     - name: Docker
       ansible.builtin.import_tasks: services/platform/docker/tasks.yml
       tags: [docker]
@@ -59,31 +67,31 @@
     # secrets, files and compose.yaml into /srv/infraflow/<app>/, run its own
     # tasks.yml if it has one, start it and wait until it is healthy.
 
-    # 7. lego: get the wildcard certificate for *.lab.example.com from Let's
+    # 8. lego: get the wildcard certificate for *.lab.example.com from Let's
     #    Encrypt by DNS-01, and install a systemd timer that renews it daily.
     - name: Application lego
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: lego}
       tags: [lego]
 
-    # 8. nginx: the single entry point on the tailnet address, ports 80 and
+    # 9. nginx: the single entry point on the tailnet address, ports 80 and
     #    443. Each application below adds its own site to it.
     - name: Application nginx
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: nginx}
       tags: [nginx]
 
-    # 9. Nextcloud with PostgreSQL and Valkey, at https://cloud.lab.example.com.
+    # 10. Nextcloud with PostgreSQL and Valkey, at https://cloud.lab.example.com.
     - name: Application nextcloud
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: nextcloud}
       tags: [nextcloud]
 
-    # 10. Print the one public DNS record the lab needs.
+    # 11. Print the one public DNS record the lab needs.
     - name: Show the public DNS record
       ansible.builtin.debug:
         msg: >-
-          Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address }}
+          Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address | default('<tailnet address of ' ~ inventory_hostname ~ '>') }}
           (docs/DNS-PROVIDERS.md). Only tailnet devices can reach that address.
       tags: [always]
 
@@ -112,25 +120,32 @@
       ansible.builtin.import_tasks: services/platform/system/tasks.yml
       tags: [system]
 
-    # 3. SSH client: an entry in your ~/.ssh/config for each server, so
+    # 3. Hardening, as on the server, but no reboot by itself and no services
+    #    masked; warns when the root disk is not encrypted.
+    - name: Hardening
+      ansible.builtin.import_tasks: services/platform/hardening/tasks.yml
+      tags: [hardening]
+
+    # 4. SSH client: an entry in your ~/.ssh/config for each server, so
     #    `ssh server-1` works over the tailnet. Your keys stay yours.
     - name: SSH client
       ansible.builtin.import_tasks: services/platform/ssh/client.yml
       tags: [ssh]
 
-    # 4. Firewall: nothing comes in but replies and the ports lab.yml lists
-    #    (KDE Connect on the home network).
+    # 5. Firewall: nothing comes in but replies and the ports lab.yml lists
+    #    (KDE Connect on the home network); out only what a laptop needs.
     - name: Firewall
       ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
       tags: [firewall]
 
-    # 5. Tailscale, as on the server.
+    # 6. Tailscale, as on the server.
     - name: Tailscale
       ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
       tags: [tailscale]
 
-    # 6. Desktop: KDE Plasma with audio, Bluetooth, printing, fonts, codecs,
-    #    and the apps switched on in lab.yml (Firefox, VLC, VSCodium...).
+    # 7. Desktop: KDE Plasma with audio, Bluetooth, printing, fonts, codecs,
+    #    the apps switched on in lab.yml (Firefox, VLC, VSCodium...), screen
+    #    lock, and Flatpak apps kept away from the whole file system.
     - name: Desktop
       ansible.builtin.import_tasks: services/platform/desktop/tasks.yml
       tags: [desktop]

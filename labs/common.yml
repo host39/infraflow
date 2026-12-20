@@ -27,6 +27,39 @@ system_microcode: true
 system_tools: [bash-completion, vim, git, make, htop, tmux, jq, ripgrep, fd-find, tree,
                rsync, unzip, zip, lsof, bind9-dnsutils, man-db]
 
+# Hardening (services/platform/hardening/, docs/SECURITY-HARDENING.md)
+# Updates that install by themselves: Debian's security fixes only. Add
+# "origin=Debian,codename=${distro_codename}-updates" for point releases too.
+hardening_update_origins:
+  - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
+# Kernel settings. Each line says what it stops; delete one to loosen it.
+hardening_sysctl:
+  kernel.kptr_restrict: 2                      # kernel addresses hidden from users
+  kernel.dmesg_restrict: 1                     # kernel log for root only
+  kernel.kexec_load_disabled: 1                # no loading another kernel at run time
+  kernel.unprivileged_bpf_disabled: 1          # no BPF programs from users
+  net.core.bpf_jit_harden: 2
+  kernel.yama.ptrace_scope: 1                  # a process can debug only its children
+  kernel.sysrq: 0                              # no magic SysRq keys
+  fs.protected_fifos: 2
+  fs.protected_regular: 2
+  fs.suid_dumpable: 0                          # no core dumps of setuid programs
+  net.ipv4.tcp_syncookies: 1
+  net.ipv4.conf.all.accept_redirects: 0        # ignore ICMP redirects
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.secure_redirects: 0
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.default.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.default.accept_redirects: 0
+  net.ipv6.conf.all.accept_source_route: 0
+  net.ipv4.conf.all.log_martians: 1            # log impossible source addresses
+  net.ipv4.icmp_echo_ignore_broadcasts: 1
+# AppArmor on, and the audit log of who changed what (auditd).
+hardening_apparmor: true
+hardening_audit: true
+
 # SSH (services/platform/ssh/): post-quantum hybrid key exchange only
 # (OpenSSH 9.9 and later, Debian 13); older clients are refused. [] uses
 # OpenSSH's own defaults. Both the servers and the clients' entries use it.
