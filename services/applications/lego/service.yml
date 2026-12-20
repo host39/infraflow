@@ -2,6 +2,10 @@
 # lego: the lab's wildcard certificate from Let's Encrypt, by DNS-01.
 # How an application folder works: docs/ADDING-SERVICES.md
 name: Certificates (lego)
+about: >-
+  Gets the wildcard certificate from Let's Encrypt by DNS-01: it writes a
+  temporary TXT record at the DNS provider, then saves the certificate for
+  nginx.
 # No subdomain: lego serves nothing. nginx reads the certificate it writes,
 # so lego is deployed first.
 order: 10

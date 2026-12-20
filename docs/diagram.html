@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<!-- Built by ci/diagram/build.py from labs/ and services/: run make diagram, do not edit. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Infraflow Diagram</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f8fafc; --panel: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #cbd5e1;
+  --tailnet-bg: #f0f9ff; --tailnet-line: #7dd3fc; --tailnet-ink: #0369a1;
+  --host-bg: #f3f6ec; --host-line: #a3b18a; --host-ink: #4d5f2e;
+  --docker-bg: #eaf2ff; --docker-line: #3b82f6; --docker-ink: #1d4ed8;
+  --out-bg: #fffbeb; --out-line: #f59e0b; --out-ink: #92400e;
+  --focus: #2563eb; --select: #f59e0b33;
+  --t-tailnet: #0284c7; --t-route: #2563eb; --t-internal: #64748b; --t-cert: #16a34a;
+  --t-dns: #9333ea; --t-tailscale: #0f766e; --t-registry: #ea580c; --t-packages: #b45309;
+  --r-app: #2563eb; --r-database: #7c3aed; --r-cache: #db2777; --r-worker: #059669;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120; --panel: #111827; --ink: #e5e7eb; --muted: #94a3b8; --line: #334155;
+  --tailnet-bg: #0c1a2b; --tailnet-line: #0369a1; --tailnet-ink: #7dd3fc;
+  --host-bg: #161d12; --host-line: #4d5f2e; --host-ink: #b5c98e;
+  --docker-bg: #0f1b33; --docker-line: #2563eb; --docker-ink: #93c5fd;
+  --out-bg: #1f1708; --out-line: #b45309; --out-ink: #fcd34d;
+  --focus: #60a5fa; --select: #f59e0b2e;
+  --t-tailnet: #38bdf8; --t-route: #60a5fa; --t-internal: #94a3b8; --t-cert: #4ade80;
+  --t-dns: #c084fc; --t-tailscale: #2dd4bf; --t-registry: #fb923c; --t-packages: #fbbf24;
+  --r-app: #60a5fa; --r-database: #a78bfa; --r-cache: #f472b6; --r-worker: #34d399;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 var(--sans); }
+button { font: inherit; color: inherit; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; z-index: 10; background: var(--panel); padding: 6px 10px; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; padding: 20px 28px 8px; }
+header.top h1 { margin: 0; font-size: 26px; }
+header.top p { margin: 2px 0 0; color: var(--muted); }
+.tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tools input { width: 220px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--ink); font: inherit; }
+.tools button, .filters label { border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+  padding: 6px 10px; cursor: pointer; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 28px 14px; align-items: center; }
+.filters span.hint { color: var(--muted); margin-right: 4px; }
+.filters label { display: inline-flex; gap: 6px; align-items: center; user-select: none; }
+.filters input { margin: 0; accent-color: var(--focus); }
+.swatch { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+#board { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px;
+  padding: 0 28px 28px; align-items: start; }
+.tailnet { border: 1.5px dashed var(--tailnet-line); background: var(--tailnet-bg); border-radius: 18px;
+  padding: 14px 16px 16px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+.tailnet > h2, .internet > h2 { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--tailnet-ink); }
+.tailnet > h2 small { font-weight: 500; margin-left: 10px; }
+.internet > h2 { color: var(--muted); }
+.column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.internet { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+.machine { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; min-width: 0; }
+.machine > .node.head { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left;
+  padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0;
+  background: transparent; }
+.machine.client > .node.head { border-bottom: 0; border-radius: 14px; }
+.lbl b, .lbl small { display: block; }
+.lbl small { color: var(--muted); }
+.head b { font-size: 16px; }
+.head small, .card small, .chip small { color: var(--muted); display: block; }
+.area { margin: 12px; border-radius: 12px; padding: 10px 12px 12px; }
+.area h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.area.host { background: var(--host-bg); border: 1.3px solid var(--host-line); }
+.area.host h3 { color: var(--host-ink); }
+.area.docker { background: var(--docker-bg); border: 1.5px dashed var(--docker-line); }
+.area.docker h3 { color: var(--docker-ink); }
+.area h4 { margin: 14px 0 8px; font-size: 12px; color: var(--muted); text-transform: none; }
+.client .area { margin: 0 10px 10px; padding: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.node { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+  transition: opacity .15s, box-shadow .15s; }
+.node:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px 4px 7px; border-radius: 999px; font-size: 12.5px; }
+.edge-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.card { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 12px;
+  border: 1.5px solid var(--docker-line); }
+.apps { columns: 3 240px; column-gap: 10px; }
+.app { break-inside: avoid; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden; }
+.app > .node { border: 0; border-radius: 0; width: 100%; display: flex; gap: 10px; align-items: center;
+  text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+.container { border: 0; border-radius: 0; width: 100%; display: grid; grid-template-columns: 12px 1fr;
+  gap: 2px 8px; text-align: left; padding: 6px 11px; background: transparent; }
+.container + .container { border-top: 1px dashed var(--line); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.container .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+.container code { grid-column: 2; font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.dot.app { background: var(--r-app); } .dot.database { background: var(--r-database); }
+.dot.cache { background: var(--r-cache); } .dot.worker { background: var(--r-worker); }
+.outside { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px;
+  background: var(--out-bg); border: 1.3px dashed var(--out-line); }
+.outside small { color: var(--out-ink); }
+svg.icon { flex: none; }
+.icon-line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.initials { display: inline-grid; place-items: center; flex: none; border-radius: 6px; font-weight: 700;
+  font-size: 11px; background: var(--line); color: var(--ink); }
+#wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#wires path { fill: none; stroke-width: 1.8; opacity: 0; transition: opacity .15s; }
+#wires path.base { opacity: .6; }
+#board.all #wires path { opacity: .5; }
+#wires path.dashed { stroke-dasharray: 5 4; }
+#board.focused #wires path { opacity: .06; }
+#board.focused #wires path.lit { opacity: 1; stroke-width: 2.6; }
+#board.focused .node { opacity: .35; }
+#board.focused .node.lit { opacity: 1; }
+#board.focused .node.target { opacity: 1; box-shadow: 0 0 0 3px var(--focus); }
+.node.match { box-shadow: 0 0 0 3px var(--out-line); }
+.node.selected { background: var(--select); }
+#wires .hidden { display: none; }
+#details { position: fixed; right: 18px; bottom: 18px; width: min(380px, calc(100vw - 36px)); max-height: 70vh;
+  overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 30px #0003; padding: 14px 16px; z-index: 5; }
+#details h2 { margin: 0 30px 2px 0; font-size: 18px; }
+#details .where { color: var(--muted); margin: 0 0 10px; }
+#details h3 { font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+#details ul { margin: 0; padding-left: 18px; }
+#details li button { border: 0; background: none; padding: 0; color: var(--focus); cursor: pointer; text-align: left; }
+#details .close { position: absolute; top: 10px; right: 10px; border: 1px solid var(--line); background: var(--panel);
+  border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+#details a { color: var(--focus); }
+#details code { font: 12px var(--mono); }
+footer { padding: 0 28px 24px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.legend-dot { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 1100px) {
+  #board { grid-template-columns: 1fr; }
+  .tailnet { grid-template-columns: 1fr; }
+  #wires { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .node, #wires path { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the diagram</a>
+<header class="top">
+  <div>
+    <h1>Infraflow</h1>
+    <p id="summary"></p>
+  </div>
+  <div class="tools">
+    <label for="search" class="skip">Search</label>
+    <input id="search" type="search" placeholder="Search (press /)" autocomplete="off">
+    <button id="theme" type="button" aria-label="Color theme">Theme: Auto</button>
+  </div>
+</header>
+<div class="filters" id="filters" role="group" aria-label="Show connections"><span class="hint">Connections:</span>
+  <label><input type="checkbox" id="all"> <span>Always Show All</span></label></div>
+<main id="board" aria-label="Infrastructure diagram. Each item is a button; press Enter for details."></main>
+<aside id="details" hidden aria-live="polite"></aside>
+<footer>
+  <span>Point at, tab to or click an item: its connections light up and click shows details. Esc clears. Lines show traffic between machines, inside them and out to the internet.</span>
+  <span class="legend-dot"><i class="dot app"></i>App</span>
+  <span class="legend-dot"><i class="dot database"></i>Database</span>
+  <span class="legend-dot"><i class="dot cache"></i>Cache</span>
+  <span class="legend-dot"><i class="dot worker"></i>Worker</span>
+  <span>Generated by make diagram</span>
+</footer>
+<script>
+"use strict";
+const MODEL = {
+ "domain": "lab.example.com",
+ "items": {
+  "coordination": {
+   "about": "Hosted Tailscale: signs machines in and hands out keys. Traffic between machines goes directly, encrypted with WireGuard.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/TAILSCALE.md",
+   "icon": "tailscale",
+   "machine": null,
+   "name": "Tailscale Coordination",
+   "note": "Sign-In and Keys",
+   "ports": [],
+   "where": "Internet, Outbound Only"
+  },
+  "dnsprovider": {
+   "about": "Holds the lab's public wildcard record, which points at the server's tailnet address, and the temporary challenge records lego writes.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/DNS-PROVIDERS.md",
+   "icon": "dns",
+   "machine": null,
+   "name": "DNS Provider",
+   "note": "Wildcard Record, Challenge Records",
+   "ports": [],
+   "where": "Internet, Outbound Only"
+  },
+  "laptop-1": {
+   "about": "A client on the tailnet. It opens the lab's applications in a browser and reaches the servers over SSH.",
+   "docs": "https://github.com/host39/infraflow/blob/main/labs/laptop-1/lab.yml",
+   "icon": "laptop",
+   "machine": "laptop-1",
+   "name": "laptop-1",
+   "ports": [],
+   "where": "Tailnet Client"
+  },
+  "laptop-1:desktop": {
+   "about": "The KDE Plasma desktop with Firefox, VLC, KDE Connect, VSCodium, Flatpak with Flathub, Developer Tools.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "desktop",
+   "machine": "laptop-1",
+   "name": "KDE Plasma",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "laptop-1:firewall": {
+   "about": "Inbound only what the laptop asked for, plus KDE Connect when it is on.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "shield",
+   "machine": "laptop-1",
+   "name": "nftables Firewall",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "laptop-1:ssh": {
+   "about": "An SSH entry for each server, by its tailnet name. The keys stay yours.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "key",
+   "machine": "laptop-1",
+   "name": "SSH Client",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "laptop-1:system": {
+   "about": "Hostname, time zone, locale, clock sync, CPU microcode, common shell tools and automatic security updates.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "refresh",
+   "machine": "laptop-1",
+   "name": "System Basics",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "laptop-1:tailscale": {
+   "about": "Joins the tailnet. Its address is the only one the lab's services listen on.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/TAILSCALE.md",
+   "icon": "tailscale",
+   "machine": "laptop-1",
+   "name": "Tailscale",
+   "ports": [
+    "41641/udp, direct connections"
+   ],
+   "where": "Host (Plain Linux)"
+  },
+  "letsencrypt": {
+   "about": "The certificate authority. lego asks it for the lab's wildcard certificate and proves control of the domain with a DNS record.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/DNS-PROVIDERS.md",
+   "icon": "lock",
+   "machine": null,
+   "name": "Let's Encrypt",
+   "note": "Certificate Authority",
+   "ports": [],
+   "where": "Internet, Outbound Only"
+  },
+  "registries": {
+   "about": "Docker Hub and other registries. Every image is pinned by digest, and Dependabot proposes updates after a 7-day cooldown.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/UPDATES.md",
+   "icon": "docker",
+   "machine": null,
+   "name": "Image Registries",
+   "note": "Pinned Container Images",
+   "ports": [],
+   "where": "Internet, Outbound Only"
+  },
+  "repositories": {
+   "about": "Debian and the vendor apt repositories (Docker, Tailscale, VSCodium). Security updates install by themselves every day.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/UPDATES.md",
+   "icon": "globe",
+   "machine": null,
+   "name": "Package Repositories",
+   "note": "Debian and Vendor apt Repositories",
+   "ports": [],
+   "where": "Internet, Outbound Only"
+  },
+  "server-1:docker": {
+   "about": "Runs every container. Applications reach each other only over their own networks and the edge network in front of nginx.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/ADDING-SERVICES.md",
+   "icon": "docker",
+   "machine": "server-1",
+   "name": "Docker Engine",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:firewall": {
+   "about": "Inbound only on the tailnet, plus Tailscale's own port. Packets for the tailnet address that arrive from the LAN are dropped.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "shield",
+   "machine": "server-1",
+   "name": "nftables Firewall",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:lego": {
+   "about": "Gets the wildcard certificate from Let's Encrypt by DNS-01: it writes a temporary TXT record at the DNS provider, then saves the certificate for nginx.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/DNS-PROVIDERS.md",
+   "fqdn": "*.lab.example.com",
+   "icon": "lock",
+   "image": "lego:v5.9.0",
+   "machine": "server-1",
+   "name": "Certificates (lego)",
+   "ports": [
+    "None: runs for a few seconds, then exits"
+   ],
+   "where": "Docker"
+  },
+  "server-1:lego-timer": {
+   "about": "A systemd timer on the host. Once a day it starts the lego container, which renews the certificate when it is due, then reloads nginx.",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/lego/service.yml",
+   "icon": "clock",
+   "machine": "server-1",
+   "name": "Renewal Timer",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:nextcloud": {
+   "about": "Files, calendars and contacts, with PostgreSQL and Valkey on a network of their own.",
+   "containers": [
+    "server-1:nextcloud:app",
+    "server-1:nextcloud:cron",
+    "server-1:nextcloud:db",
+    "server-1:nextcloud:cache"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nextcloud/service.yml",
+   "fqdn": "cloud.lab.example.com",
+   "icon": "nextcloud",
+   "machine": "server-1",
+   "name": "Nextcloud",
+   "ports": [],
+   "upstream": "nextcloud:80",
+   "where": "Docker"
+  },
+  "server-1:nextcloud:app": {
+   "about": "The application itself.",
+   "alias": "nextcloud",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nextcloud/compose.yaml",
+   "icon": "app",
+   "image": "nextcloud:35.0.4-apache",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "80/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:nextcloud:cache": {
+   "about": "The application's cache, on a network with no route out.",
+   "alias": "cache",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nextcloud/compose.yaml",
+   "icon": "cache",
+   "image": "valkey:9.2.2-trixie",
+   "machine": "server-1",
+   "name": "cache",
+   "ports": [
+    "6379/tcp, inside the application's network"
+   ],
+   "role": "cache",
+   "where": "Docker"
+  },
+  "server-1:nextcloud:cron": {
+   "about": "Background jobs for the application.",
+   "alias": "cron",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nextcloud/compose.yaml",
+   "icon": "worker",
+   "image": "nextcloud:35.0.4-apache",
+   "machine": "server-1",
+   "name": "cron",
+   "ports": [],
+   "role": "worker",
+   "where": "Docker"
+  },
+  "server-1:nextcloud:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "alias": "db",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nextcloud/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:nginx": {
+   "about": "The single way in. It listens only on the tailnet address, serves the wildcard certificate with TLS 1.3 and X25519MLKEM768, and forwards each name to its application.",
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/nginx/service.yml",
+   "icon": "nginx",
+   "image": "nginx:1.30.9-trixie",
+   "machine": "server-1",
+   "name": "Entry Point (nginx)",
+   "ports": [
+    "443/tcp and 80/tcp, on the tailnet address only"
+   ],
+   "where": "Docker"
+  },
+  "server-1:ssh": {
+   "about": "Keys only, no root login, allowed users only, post-quantum key exchange.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "key",
+   "machine": "server-1",
+   "name": "SSH Server",
+   "ports": [
+    "22/tcp, on the tailnet (and the LAN until the first deploy)"
+   ],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:system": {
+   "about": "Hostname, time zone, locale, clock sync, CPU microcode, common shell tools and automatic security updates.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
+   "icon": "refresh",
+   "machine": "server-1",
+   "name": "System Basics",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:tailscale": {
+   "about": "Joins the tailnet. Its address is the only one the lab's services listen on.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/TAILSCALE.md",
+   "icon": "tailscale",
+   "machine": "server-1",
+   "name": "Tailscale",
+   "ports": [
+    "41641/udp, direct connections"
+   ],
+   "where": "Host (Plain Linux)"
+  }
+ },
+ "links": [
+  {
+   "from": "server-1:system",
+   "label": "Security updates and packages",
+   "to": "repositories",
+   "type": "packages"
+  },
+  {
+   "from": "server-1:tailscale",
+   "label": "Sign in, keys, peer addresses",
+   "to": "coordination",
+   "type": "tailscale"
+  },
+  {
+   "from": "server-1:lego-timer",
+   "label": "Starts it once a day",
+   "to": "server-1:lego",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:lego",
+   "label": "Orders and renews the wildcard certificate",
+   "to": "letsencrypt",
+   "type": "cert"
+  },
+  {
+   "from": "server-1:lego",
+   "label": "Writes the challenge TXT record",
+   "to": "dnsprovider",
+   "type": "dns"
+  },
+  {
+   "from": "server-1:nextcloud:app",
+   "label": "Depends on",
+   "to": "server-1:nextcloud:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:nextcloud:app",
+   "label": "Depends on",
+   "to": "server-1:nextcloud:cache",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:nextcloud:cron",
+   "label": "Depends on",
+   "to": "server-1:nextcloud:app",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://cloud.lab.example.com to nextcloud:80",
+   "to": "server-1:nextcloud:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:lego",
+   "label": "Writes the certificate nginx serves",
+   "to": "server-1:nginx",
+   "type": "cert"
+  },
+  {
+   "from": "server-1:docker",
+   "label": "Pulls pinned images",
+   "to": "registries",
+   "type": "registry"
+  },
+  {
+   "from": "laptop-1:system",
+   "label": "Security updates and packages",
+   "to": "repositories",
+   "type": "packages"
+  },
+  {
+   "from": "laptop-1:tailscale",
+   "label": "Sign in, keys, peer addresses",
+   "to": "coordination",
+   "type": "tailscale"
+  },
+  {
+   "from": "laptop-1",
+   "label": "HTTPS to *.lab.example.com",
+   "to": "server-1:nginx",
+   "type": "tailnet"
+  },
+  {
+   "from": "laptop-1",
+   "label": "SSH over the tailnet",
+   "to": "server-1:ssh",
+   "type": "tailnet"
+  },
+  {
+   "from": "laptop-1",
+   "label": "Looks up *.lab.example.com",
+   "to": "dnsprovider",
+   "type": "dns"
+  }
+ ],
+ "logos": {
+  "docker": "M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z",
+  "nextcloud": "M12.018 6.537c-2.5 0-4.6 1.712-5.241 4.015-.56-1.232-1.793-2.105-3.225-2.105A3.569 3.569 0 0 0 0 12a3.569 3.569 0 0 0 3.552 3.553c1.432 0 2.664-.874 3.224-2.106.641 2.304 2.742 4.016 5.242 4.016 2.487 0 4.576-1.693 5.231-3.977.569 1.21 1.783 2.067 3.198 2.067A3.568 3.568 0 0 0 24 12a3.569 3.569 0 0 0-3.553-3.553c-1.416 0-2.63.858-3.199 2.067-.654-2.284-2.743-3.978-5.23-3.977zm0 2.085c1.878 0 3.378 1.5 3.378 3.378 0 1.878-1.5 3.378-3.378 3.378A3.362 3.362 0 0 1 8.641 12c0-1.878 1.5-3.378 3.377-3.378zm-8.466 1.91c.822 0 1.467.645 1.467 1.468s-.644 1.467-1.467 1.468A1.452 1.452 0 0 1 2.085 12c0-.823.644-1.467 1.467-1.467zm16.895 0c.823 0 1.468.645 1.468 1.468s-.645 1.468-1.468 1.468A1.452 1.452 0 0 1 18.98 12c0-.823.644-1.467 1.467-1.467z",
+  "nginx": "M12 0L1.605 6v12L12 24l10.395-6V6L12 0zm6 16.59c0 .705-.646 1.29-1.529 1.29-.631 0-1.351-.255-1.801-.81l-6-7.141v6.66c0 .721-.57 1.29-1.274 1.29H7.32c-.721 0-1.29-.6-1.29-1.29V7.41c0-.705.63-1.29 1.5-1.29.646 0 1.38.255 1.83.81l5.97 7.141V7.41c0-.721.6-1.29 1.29-1.29h.075c.72 0 1.29.6 1.29 1.29v9.18H18z",
+  "postgresql": "M23.5594 14.7228a.5269.5269 0 0 0-.0563-.1191c-.139-.2632-.4768-.3418-1.0074-.2321-1.6533.3411-2.2935.1312-2.5256-.0191 1.342-2.0482 2.445-4.522 3.0411-6.8297.2714-1.0507.7982-3.5237.1222-4.7316a1.5641 1.5641 0 0 0-.1509-.235C21.6931.9086 19.8007.0248 17.5099.0005c-1.4947-.0158-2.7705.3461-3.1161.4794a9.449 9.449 0 0 0-.5159-.0816 8.044 8.044 0 0 0-1.3114-.1278c-1.1822-.0184-2.2038.2642-3.0498.8406-.8573-.3211-4.7888-1.645-7.2219.0788C.9359 2.1526.3086 3.8733.4302 6.3043c.0409.818.5069 3.334 1.2423 5.7436.4598 1.5065.9387 2.7019 1.4334 3.582.553.9942 1.1259 1.5933 1.7143 1.7895.4474.1491 1.1327.1441 1.8581-.7279.8012-.9635 1.5903-1.8258 1.9446-2.2069.4351.2355.9064.3625 1.39.3772a.0569.0569 0 0 0 .0004.0041 11.0312 11.0312 0 0 0-.2472.3054c-.3389.4302-.4094.5197-1.5002.7443-.3102.064-1.1344.2339-1.1464.8115-.0025.1224.0329.2309.0919.3268.2269.4231.9216.6097 1.015.6331 1.3345.3335 2.5044.092 3.3714-.6787-.017 2.231.0775 4.4174.3454 5.0874.2212.5529.7618 1.9045 2.4692 1.9043.2505 0 .5263-.0291.8296-.0941 1.7819-.3821 2.5557-1.1696 2.855-2.9059.1503-.8707.4016-2.8753.5388-4.1012.0169-.0703.0357-.1207.057-.1362.0007-.0005.0697-.0471.4272.0307a.3673.3673 0 0 0 .0443.0068l.2539.0223.0149.001c.8468.0384 1.9114-.1426 2.5312-.4308.6438-.2988 1.8057-1.0323 1.5951-1.6698zM2.371 11.8765c-.7435-2.4358-1.1779-4.8851-1.2123-5.5719-.1086-2.1714.4171-3.6829 1.5623-4.4927 1.8367-1.2986 4.8398-.5408 6.108-.13-.0032.0032-.0066.0061-.0098.0094-2.0238 2.044-1.9758 5.536-1.9708 5.7495-.0002.0823.0066.1989.0162.3593.0348.5873.0996 1.6804-.0735 2.9184-.1609 1.1504.1937 2.2764.9728 3.0892.0806.0841.1648.1631.2518.2374-.3468.3714-1.1004 1.1926-1.9025 2.1576-.5677.6825-.9597.5517-1.0886.5087-.3919-.1307-.813-.5871-1.2381-1.3223-.4796-.839-.9635-2.0317-1.4155-3.5126zm6.0072 5.0871c-.1711-.0428-.3271-.1132-.4322-.1772.0889-.0394.2374-.0902.4833-.1409 1.2833-.2641 1.4815-.4506 1.9143-1.0002.0992-.126.2116-.2687.3673-.4426a.3549.3549 0 0 0 .0737-.1298c.1708-.1513.2724-.1099.4369-.0417.156.0646.3078.26.3695.4752.0291.1016.0619.2945-.0452.4444-.9043 1.2658-2.2216 1.2494-3.1676 1.0128zm2.094-3.988-.0525.141c-.133.3566-.2567.6881-.3334 1.003-.6674-.0021-1.3168-.2872-1.8105-.8024-.6279-.6551-.9131-1.5664-.7825-2.5004.1828-1.3079.1153-2.4468.079-3.0586-.005-.0857-.0095-.1607-.0122-.2199.2957-.2621 1.6659-.9962 2.6429-.7724.4459.1022.7176.4057.8305.928.5846 2.7038.0774 3.8307-.3302 4.7363-.084.1866-.1633.3629-.2311.5454zm7.3637 4.5725c-.0169.1768-.0358.376-.0618.5959l-.146.4383a.3547.3547 0 0 0-.0182.1077c-.0059.4747-.054.6489-.115.8693-.0634.2292-.1353.4891-.1794 1.0575-.11 1.4143-.8782 2.2267-2.4172 2.5565-1.5155.3251-1.7843-.4968-2.0212-1.2217a6.5824 6.5824 0 0 0-.0769-.2266c-.2154-.5858-.1911-1.4119-.1574-2.5551.0165-.5612-.0249-1.9013-.3302-2.6462.0044-.2932.0106-.5909.019-.8918a.3529.3529 0 0 0-.0153-.1126 1.4927 1.4927 0 0 0-.0439-.208c-.1226-.4283-.4213-.7866-.7797-.9351-.1424-.059-.4038-.1672-.7178-.0869.067-.276.1831-.5875.309-.9249l.0529-.142c.0595-.16.134-.3257.213-.5012.4265-.9476 1.0106-2.2453.3766-5.1772-.2374-1.0981-1.0304-1.6343-2.2324-1.5098-.7207.0746-1.3799.3654-1.7088.5321a5.6716 5.6716 0 0 0-.1958.1041c.0918-1.1064.4386-3.1741 1.7357-4.4823a4.0306 4.0306 0 0 1 .3033-.276.3532.3532 0 0 0 .1447-.0644c.7524-.5706 1.6945-.8506 2.802-.8325.4091.0067.8017.0339 1.1742.081 1.939.3544 3.2439 1.4468 4.0359 2.3827.8143.9623 1.2552 1.9315 1.4312 2.4543-1.3232-.1346-2.2234.1268-2.6797.779-.9926 1.4189.543 4.1729 1.2811 5.4964.1353.2426.2522.4522.2889.5413.2403.5825.5515.9713.7787 1.2552.0696.087.1372.1714.1885.245-.4008.1155-1.1208.3825-1.0552 1.717-.0123.1563-.0423.4469-.0834.8148-.0461.2077-.0702.4603-.0994.7662zm.8905-1.6211c-.0405-.8316.2691-.9185.5967-1.0105a2.8566 2.8566 0 0 0 .135-.0406 1.202 1.202 0 0 0 .1342.103c.5703.3765 1.5823.4213 3.0068.1344-.2016.1769-.5189.3994-.9533.6011-.4098.1903-1.0957.333-1.7473.3636-.7197.0336-1.0859-.0807-1.1721-.151zm.5695-9.2712c-.0059.3508-.0542.6692-.1054 1.0017-.055.3576-.112.7274-.1264 1.1762-.0142.4368.0404.8909.0932 1.3301.1066.887.216 1.8003-.2075 2.7014a3.5272 3.5272 0 0 1-.1876-.3856c-.0527-.1276-.1669-.3326-.3251-.6162-.6156-1.1041-2.0574-3.6896-1.3193-4.7446.3795-.5427 1.3408-.5661 2.1781-.463zm.2284 7.0137a12.3762 12.3762 0 0 0-.0853-.1074l-.0355-.0444c.7262-1.1995.5842-2.3862.4578-3.4385-.0519-.4318-.1009-.8396-.0885-1.2226.0129-.4061.0666-.7543.1185-1.0911.0639-.415.1288-.8443.1109-1.3505.0134-.0531.0188-.1158.0118-.1902-.0457-.4855-.5999-1.938-1.7294-3.253-.6076-.7073-1.4896-1.4972-2.6889-2.0395.5251-.1066 1.2328-.2035 2.0244-.1859 2.0515.0456 3.6746.8135 4.8242 2.2824a.908.908 0 0 1 .0667.1002c.7231 1.3556-.2762 6.2751-2.9867 10.5405zm-8.8166-6.1162c-.025.1794-.3089.4225-.6211.4225a.5821.5821 0 0 1-.0809-.0056c-.1873-.026-.3765-.144-.5059-.3156-.0458-.0605-.1203-.178-.1055-.2844.0055-.0401.0261-.0985.0925-.1488.1182-.0894.3518-.1226.6096-.0867.3163.0441.6426.1938.6113.4186zm7.9305-.4114c.0111.0792-.049.201-.1531.3102-.0683.0717-.212.1961-.4079.2232a.5456.5456 0 0 1-.075.0052c-.2935 0-.5414-.2344-.5607-.3717-.024-.1765.2641-.3106.5611-.352.297-.0414.6111.0088.6356.1851z",
+  "tailscale": "M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"
+ },
+ "machines": [
+  {
+   "apps": [
+    "server-1:nextcloud"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/labs/server-1/lab.yml",
+   "edge": [
+    "server-1:lego",
+    "server-1:nginx"
+   ],
+   "host": [
+    "server-1:system",
+    "server-1:ssh",
+    "server-1:firewall",
+    "server-1:tailscale",
+    "server-1:docker",
+    "server-1:lego-timer"
+   ],
+   "id": "server-1",
+   "kind": "server",
+   "meta": "Server \u00b7 Debian 13",
+   "name": "server-1"
+  },
+  {
+   "apps": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/labs/laptop-1/lab.yml",
+   "edge": [],
+   "host": [
+    "laptop-1:system",
+    "laptop-1:ssh",
+    "laptop-1:firewall",
+    "laptop-1:tailscale",
+    "laptop-1:desktop"
+   ],
+   "id": "laptop-1",
+   "kind": "client",
+   "meta": "Client \u00b7 KDE Plasma",
+   "name": "laptop-1"
+  }
+ ],
+ "outside": [
+  "letsencrypt",
+  "dnsprovider",
+  "coordination",
+  "registries",
+  "repositories"
+ ],
+ "summary": "1 server, 1 client, 1 application",
+ "traffic": {
+  "cert": "Certificates",
+  "dns": "DNS",
+  "internal": "Inside a Machine",
+  "packages": "Package Updates",
+  "registry": "Image Pulls",
+  "route": "nginx Routes",
+  "tailnet": "Tailnet Traffic",
+  "tailscale": "Tailscale Login"
+ }
+};
+const LINE_ICONS = {
+  laptop: "M4 5h16v10H4zM2 19h20",
+  server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
+  key: "M14 10a4 4 0 1 0-3.5 4L9 16v2h2v2h3l1.5-1.5M14 10h.01",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  dns: "M4 6h16M4 12h16M4 18h10",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  desktop: "M3 4h18v12H3zM8 20h8M12 16v4",
+  box: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10",
+};
+const BRAND = { docker: "#1d63ed", nginx: "#009639", nextcloud: "#0082c9", postgresql: "#4169e1", tailscale: "currentColor" };
+const items = MODEL.items;
+const nodes = new Map();      // id -> [elements]
+const byNode = new Map();     // id -> [link index]
+let selected = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid) e.append(kid);
+  return e;
+};
+
+function icon(name, size = 20, label = "") {
+  const ns = "http://www.w3.org/2000/svg";
+  if (!MODEL.logos[name] && !LINE_ICONS[name]) {
+    const span = el("span", { class: "initials", "aria-hidden": "true", text: (label || name).slice(0, 2) });
+    span.style.width = span.style.height = size + "px";
+    return span;
+  }
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size); svg.setAttribute("height", size);
+  svg.setAttribute("class", "icon"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  if (MODEL.logos[name]) { path.setAttribute("d", MODEL.logos[name]); path.setAttribute("fill", BRAND[name] || "currentColor"); }
+  else { path.setAttribute("d", LINE_ICONS[name]); path.setAttribute("class", "icon-line"); }
+  svg.append(path);
+  return svg;
+}
+
+function node(id, cls, ...kids) {
+  const b = el("button", { type: "button", class: "node " + cls, "data-id": id }, ...kids);
+  if (!nodes.has(id)) nodes.set(id, []);
+  nodes.get(id).push(b);
+  return b;
+}
+
+function label(name, sub) {
+  return el("span", { class: "lbl" }, el("b", { text: name }), sub ? el("small", { text: sub }) : null);
+}
+
+function containerIcon(c) {
+  return /postgres/.test(c.image || "") ? icon("postgresql", 14) : null;
+}
+
+function drawServer(m) {
+  const box = el("article", { class: "machine server", "aria-label": "Server " + m.name });
+  box.append(node(m.id + ":machine", "head", icon("server", 22), label(m.name, m.meta)));
+  items[m.id + ":machine"] = { name: m.name, icon: "server", about: "A server on the tailnet. Everything it runs is listed below, on its host or in Docker.",
+    where: "Server", machine: m.id, ports: [], docs: m.docs };
+  const host = el("section", { class: "area host", "aria-label": "Host" }, el("h3", { text: "Host (Plain Linux)" }));
+  const chips = el("div", { class: "chips" });
+  for (const id of m.host) chips.append(node(id, "chip", icon(items[id].icon, 15), el("span", { text: items[id].name })));
+  host.append(chips);
+  box.append(host);
+  if (m.edge.length || m.apps.length) {
+    const docker = el("section", { class: "area docker", "aria-label": "Docker" });
+    docker.append(el("h3", {}, icon("docker", 18), el("span", { text: "Docker (Containers Only)" })));
+    if (m.edge.length) {
+      docker.append(el("h4", { text: "Edge" }));
+      const row = el("div", { class: "edge-row" });
+      for (const id of m.edge) {
+        const it = items[id];
+        row.append(node(id, "card", icon(it.icon, 24, it.name), label(it.name, it.fqdn || it.image)));
+      }
+      docker.append(row);
+    }
+    docker.append(el("h4", { text: `Applications · ${m.apps.length}` }));
+    const apps = el("div", { class: "apps" });
+    for (const id of m.apps) {
+      const it = items[id];
+      const card = el("div", { class: "app" });
+      card.append(node(id, "", icon(it.icon, 22, it.name), label(it.name, it.fqdn)));
+      for (const cid of it.containers) {
+        const c = items[cid];
+        card.append(node(cid, "container", el("i", { class: "dot " + c.role, title: c.role }),
+          el("span", {}, c.name, " ", containerIcon(c)), el("code", { text: c.image })));
+      }
+      apps.append(card);
+    }
+    docker.append(apps);
+    box.append(docker);
+  }
+  return box;
+}
+
+function drawClient(m) {
+  const box = el("article", { class: "machine client", "aria-label": "Client " + m.name });
+  box.append(node(m.id, "head", icon("laptop", 22), label(m.name, m.meta)));
+  if (m.host.length) {
+    const host = el("section", { class: "area host", "aria-label": "Host" });
+    const chips = el("div", { class: "chips" });
+    for (const id of m.host) chips.append(node(id, "chip", icon(items[id].icon, 14), el("span", { text: items[id].name })));
+    host.append(chips);
+    box.append(host);
+  }
+  return box;
+}
+
+function build() {
+  document.getElementById("summary").textContent = `${MODEL.domain} · ${MODEL.summary}`;
+  const board = document.getElementById("board");
+  const tailnet = el("section", { class: "tailnet", "aria-label": "Tailscale tailnet" },
+    el("h2", {}, "Tailscale Tailnet", el("small", { text: "The only way in: every listener is on a tailnet address" })));
+  const clients = el("div", { class: "column", "aria-label": "Clients" });
+  const servers = el("div", { class: "column", "aria-label": "Servers" });
+  for (const m of MODEL.machines) (m.kind === "server" ? servers : clients).append(m.kind === "server" ? drawServer(m) : drawClient(m));
+  tailnet.append(clients, servers);
+  const internet = el("section", { class: "internet", "aria-label": "Internet" }, el("h2", { text: "Internet · Outbound Only" }));
+  for (const id of MODEL.outside) {
+    const it = items[id];
+    internet.append(node(id, "outside", icon(it.icon, 22), label(it.name, it.note)));
+  }
+  board.append(tailnet, internet);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = "wires"; svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = "<defs>" + Object.keys(MODEL.traffic).map(t =>
+    `<marker id="arrow-${t}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">` +
+    `<path d="M0 0L10 5L0 10z" style="fill:var(--t-${t})"/></marker>`).join("") + "</defs>";
+  board.append(svg);
+  MODEL.links.forEach((l, i) => {
+    for (const end of [l.from, l.to]) { if (!byNode.has(end)) byNode.set(end, []); byNode.get(end).push(i); }
+  });
+  const filters = document.getElementById("filters");
+  for (const [t, name] of Object.entries(MODEL.traffic)) {
+    if (!MODEL.links.some(l => l.type === t)) continue;
+    const box = el("input", { type: "checkbox", checked: "", "data-type": t });
+    box.addEventListener("change", draw);
+    const sw = el("span", { class: "swatch" }); sw.style.borderColor = `var(--t-${t})`;
+    filters.append(el("label", {}, box, sw, el("span", { text: name })));
+  }
+}
+
+function enabled(type) {
+  const box = document.querySelector(`#filters input[data-type="${type}"]`);
+  return !box || box.checked;
+}
+
+function anchor(rect, toward, base) {
+  if (Math.abs(rect.left - toward.left) < 24 && Math.abs(rect.top - toward.top) > 4) {
+    // Stacked in one column (containers of one application): loop out to the left.
+    return { x: rect.left - base.left, y: rect.top + rect.height / 2 - base.top, nx: -1, ny: 0 };
+  }
+  const cx = rect.left + rect.width / 2 - base.left, cy = rect.top + rect.height / 2 - base.top;
+  const tx = toward.left + toward.width / 2 - base.left, ty = toward.top + toward.height / 2 - base.top;
+  const dx = tx - cx, dy = ty - cy;
+  const horizontal = Math.abs(dx) > Math.abs(dy) * 1.4 || rect.right < toward.left || rect.left > toward.right;
+  if (horizontal) {
+    const x = dx > 0 ? rect.right - base.left : rect.left - base.left;
+    return { x, y: cy, nx: Math.sign(dx) || 1, ny: 0 };
+  }
+  const y = dy > 0 ? rect.bottom - base.top : rect.top - base.top;
+  return { x: cx, y, nx: 0, ny: Math.sign(dy) || 1 };
+}
+
+function draw() {
+  const svg = document.getElementById("wires");
+  const board = document.getElementById("board");
+  const base = board.getBoundingClientRect();
+  svg.querySelectorAll("path.wire").forEach(p => p.remove());
+  if (getComputedStyle(svg).display === "none") return;
+  MODEL.links.forEach((l, i) => {
+    const a = nodes.get(l.from)?.[0], b = nodes.get(l.to)?.[0];
+    if (!a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const p = anchor(ra, rb, base), q = anchor(rb, ra, base);
+    const bend = Math.max(30, Math.min(140, Math.hypot(q.x - p.x, q.y - p.y) / 3));
+    const d = `M${p.x} ${p.y} C${p.x + p.nx * bend} ${p.y + p.ny * bend} ${q.x + q.nx * bend} ${q.y + q.ny * bend} ${q.x} ${q.y}`;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", "wire" + (["internal", "route"].includes(l.type) ? "" : " dashed") +
+      (["tailnet", "route"].includes(l.type) ? " base" : "") + (enabled(l.type) ? "" : " hidden"));
+    path.style.stroke = `var(--t-${l.type})`;
+    path.setAttribute("marker-end", `url(#arrow-${l.type})`);
+    path.dataset.index = i;
+    svg.append(path);
+  });
+  highlight(current);
+}
+
+let current = null;
+function highlight(id) {
+  current = id;
+  const board = document.getElementById("board");
+  document.querySelectorAll(".node.lit, .node.target").forEach(n => n.classList.remove("lit", "target"));
+  document.querySelectorAll("#wires path.lit").forEach(p => p.classList.remove("lit"));
+  board.classList.toggle("focused", !!id);
+  if (!id) return;
+  (nodes.get(id) || []).forEach(n => n.classList.add("lit", "target"));
+  for (const i of byNode.get(id) || []) {
+    const l = MODEL.links[i];
+    if (!enabled(l.type)) continue;
+    document.querySelector(`#wires path[data-index="${i}"]`)?.classList.add("lit");
+    for (const end of [l.from, l.to]) (nodes.get(end) || []).forEach(n => n.classList.add("lit"));
+  }
+  // An application card lights its containers too.
+  for (const cid of items[id]?.containers || []) (nodes.get(cid) || []).forEach(n => n.classList.add("lit"));
+}
+
+function machineName(id) {
+  const m = MODEL.machines.find(m => m.id === id);
+  return m ? `${m.name} (${m.kind === "server" ? "Server" : "Client"})` : id;
+}
+
+function show(id) {
+  const it = items[id];
+  const panel = document.getElementById("details");
+  document.querySelectorAll(".node.selected").forEach(n => n.classList.remove("selected"));
+  if (!it) { panel.hidden = true; selected = null; highlight(null); return; }
+  selected = id;
+  (nodes.get(id) || []).forEach(n => n.classList.add("selected"));
+  panel.replaceChildren();
+  const close = el("button", { type: "button", class: "close", "aria-label": "Close details", text: "×" });
+  close.addEventListener("click", () => { show(null); });
+  panel.append(close, el("h2", { text: it.name }));
+  const where = [it.where, it.machine ? "on " + machineName(it.machine) : null].filter(Boolean).join(" ");
+  panel.append(el("p", { class: "where", text: where }));
+  if (it.about) panel.append(el("p", { text: it.about }));
+  const facts = [];
+  if (it.fqdn) facts.push(["Address", it.fqdn]);
+  if (it.image) facts.push(["Image", it.image]);
+  if (it.upstream) facts.push(["nginx Forwards To", it.upstream]);
+  for (const [k, v] of facts) panel.append(el("h3", { text: k }), el("code", { text: v }));
+  if (it.ports.length) {
+    panel.append(el("h3", { text: "Listens On" }));
+    panel.append(el("ul", {}, ...it.ports.map(p => el("li", { text: p }))));
+  }
+  const links = (byNode.get(id) || []).map(i => MODEL.links[i]);
+  if (links.length) {
+    panel.append(el("h3", { text: "Talks To" }));
+    const ul = el("ul");
+    for (const l of links) {
+      const other = l.from === id ? l.to : l.from;
+      const go = el("button", { type: "button", text: (l.from === id ? "→ " : "← ") + items[other].name +
+        (items[other].machine && items[other].machine !== it.machine && items[other].machine !== other ? ` (${items[other].machine})` : "") });
+      go.addEventListener("click", () => { show(other); (nodes.get(other) || [])[0]?.focus(); });
+      ul.append(el("li", {}, go, el("span", { text: ": " + l.label + " · " + MODEL.traffic[l.type] })));
+    }
+    panel.append(ul);
+  }
+  if (it.docs) panel.append(el("p", {}, el("a", { href: it.docs, target: "_blank", rel: "noopener", text: "Open the docs" })));
+  panel.hidden = false;
+  highlight(id);
+}
+
+function bind() {
+  const board = document.getElementById("board");
+  board.addEventListener("click", e => {
+    const n = e.target.closest(".node");
+    show(n ? (n.dataset.id === selected ? null : n.dataset.id) : null);
+  });
+  board.addEventListener("mouseover", e => { const n = e.target.closest(".node"); if (n && !selected) highlight(n.dataset.id); });
+  board.addEventListener("mouseleave", () => { if (!selected) highlight(null); });
+  board.addEventListener("focusin", e => { const n = e.target.closest(".node"); if (n && !selected) highlight(n.dataset.id); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { show(null); document.getElementById("search").value = ""; search(""); }
+    if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); document.getElementById("search").focus(); }
+  });
+  const input = document.getElementById("search");
+  input.addEventListener("input", () => search(input.value));
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { const first = document.querySelector(".node.match"); if (first) { show(first.dataset.id); first.focus(); } }
+  });
+  const themes = ["auto", "light", "dark"];
+  let theme = "auto";
+  const apply = () => {
+    const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.getElementById("theme").textContent = "Theme: " + theme[0].toUpperCase() + theme.slice(1);
+  };
+  document.getElementById("theme").addEventListener("click", () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; apply(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+  apply();
+  document.getElementById("all").addEventListener("change", e => board.classList.toggle("all", e.target.checked));
+  new ResizeObserver(draw).observe(board);
+  window.addEventListener("resize", draw);
+}
+
+function search(text) {
+  const q = text.trim().toLowerCase();
+  for (const [id, els] of nodes) {
+    const it = items[id];
+    const hay = [it.name, it.fqdn, it.image, it.about, it.machine].join(" ").toLowerCase();
+    els.forEach(n => n.classList.toggle("match", !!q && hay.includes(q)));
+  }
+}
+
+build();
+bind();
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<!-- Built by ci/diagram/build.py from labs/ and services/: run make diagram, do not edit. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Infraflow Diagram</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f8fafc; --panel: #ffffff; --ink: #0f172a; --muted: #64748b; --line: #cbd5e1;
+  --tailnet-bg: #f0f9ff; --tailnet-line: #7dd3fc; --tailnet-ink: #0369a1;
+  --host-bg: #f3f6ec; --host-line: #a3b18a; --host-ink: #4d5f2e;
+  --docker-bg: #eaf2ff; --docker-line: #3b82f6; --docker-ink: #1d4ed8;
+  --out-bg: #fffbeb; --out-line: #f59e0b; --out-ink: #92400e;
+  --focus: #2563eb; --select: #f59e0b33;
+  --t-tailnet: #0284c7; --t-route: #2563eb; --t-internal: #64748b; --t-cert: #16a34a;
+  --t-dns: #9333ea; --t-tailscale: #0f766e; --t-registry: #ea580c; --t-packages: #b45309;
+  --r-app: #2563eb; --r-database: #7c3aed; --r-cache: #db2777; --r-worker: #059669;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "DejaVu Sans Mono", monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1120; --panel: #111827; --ink: #e5e7eb; --muted: #94a3b8; --line: #334155;
+  --tailnet-bg: #0c1a2b; --tailnet-line: #0369a1; --tailnet-ink: #7dd3fc;
+  --host-bg: #161d12; --host-line: #4d5f2e; --host-ink: #b5c98e;
+  --docker-bg: #0f1b33; --docker-line: #2563eb; --docker-ink: #93c5fd;
+  --out-bg: #1f1708; --out-line: #b45309; --out-ink: #fcd34d;
+  --focus: #60a5fa; --select: #f59e0b2e;
+  --t-tailnet: #38bdf8; --t-route: #60a5fa; --t-internal: #94a3b8; --t-cert: #4ade80;
+  --t-dns: #c084fc; --t-tailscale: #2dd4bf; --t-registry: #fb923c; --t-packages: #fbbf24;
+  --r-app: #60a5fa; --r-database: #a78bfa; --r-cache: #f472b6; --r-worker: #34d399;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 var(--sans); }
+button { font: inherit; color: inherit; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; z-index: 10; background: var(--panel); padding: 6px 10px; }
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; padding: 20px 28px 8px; }
+header.top h1 { margin: 0; font-size: 26px; }
+header.top p { margin: 2px 0 0; color: var(--muted); }
+.tools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.tools input { width: 220px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--ink); font: inherit; }
+.tools button, .filters label { border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+  padding: 6px 10px; cursor: pointer; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 28px 14px; align-items: center; }
+.filters span.hint { color: var(--muted); margin-right: 4px; }
+.filters label { display: inline-flex; gap: 6px; align-items: center; user-select: none; }
+.filters input { margin: 0; accent-color: var(--focus); }
+.swatch { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+#board { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 28px;
+  padding: 0 28px 28px; align-items: start; }
+.tailnet { border: 1.5px dashed var(--tailnet-line); background: var(--tailnet-bg); border-radius: 18px;
+  padding: 14px 16px 16px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+.tailnet > h2, .internet > h2 { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--tailnet-ink); }
+.tailnet > h2 small { font-weight: 500; margin-left: 10px; }
+.internet > h2 { color: var(--muted); }
+.column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.internet { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+.machine { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; min-width: 0; }
+.machine > .node.head { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left;
+  padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 14px 14px 0 0;
+  background: transparent; }
+.machine.client > .node.head { border-bottom: 0; border-radius: 14px; }
+.lbl b, .lbl small { display: block; }
+.lbl small { color: var(--muted); }
+.head b { font-size: 16px; }
+.head small, .card small, .chip small { color: var(--muted); display: block; }
+.area { margin: 12px; border-radius: 12px; padding: 10px 12px 12px; }
+.area h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.area.host { background: var(--host-bg); border: 1.3px solid var(--host-line); }
+.area.host h3 { color: var(--host-ink); }
+.area.docker { background: var(--docker-bg); border: 1.5px dashed var(--docker-line); }
+.area.docker h3 { color: var(--docker-ink); }
+.area h4 { margin: 14px 0 8px; font-size: 12px; color: var(--muted); text-transform: none; }
+.client .area { margin: 0 10px 10px; padding: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.node { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 10px;
+  transition: opacity .15s, box-shadow .15s; }
+.node:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px 4px 7px; border-radius: 999px; font-size: 12.5px; }
+.edge-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.card { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 12px;
+  border: 1.5px solid var(--docker-line); }
+.apps { columns: 3 240px; column-gap: 10px; }
+.app { break-inside: avoid; margin-bottom: 10px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; overflow: hidden; }
+.app > .node { border: 0; border-radius: 0; width: 100%; display: flex; gap: 10px; align-items: center;
+  text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+.container { border: 0; border-radius: 0; width: 100%; display: grid; grid-template-columns: 12px 1fr;
+  gap: 2px 8px; text-align: left; padding: 6px 11px; background: transparent; }
+.container + .container { border-top: 1px dashed var(--line); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.container .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; }
+.container code { grid-column: 2; font: 11.5px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.dot.app { background: var(--r-app); } .dot.database { background: var(--r-database); }
+.dot.cache { background: var(--r-cache); } .dot.worker { background: var(--r-worker); }
+.outside { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 12px;
+  background: var(--out-bg); border: 1.3px dashed var(--out-line); }
+.outside small { color: var(--out-ink); }
+svg.icon { flex: none; }
+.icon-line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.initials { display: inline-grid; place-items: center; flex: none; border-radius: 6px; font-weight: 700;
+  font-size: 11px; background: var(--line); color: var(--ink); }
+#wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#wires path { fill: none; stroke-width: 1.8; opacity: 0; transition: opacity .15s; }
+#wires path.base { opacity: .6; }
+#board.all #wires path { opacity: .5; }
+#wires path.dashed { stroke-dasharray: 5 4; }
+#board.focused #wires path { opacity: .06; }
+#board.focused #wires path.lit { opacity: 1; stroke-width: 2.6; }
+#board.focused .node { opacity: .35; }
+#board.focused .node.lit { opacity: 1; }
+#board.focused .node.target { opacity: 1; box-shadow: 0 0 0 3px var(--focus); }
+.node.match { box-shadow: 0 0 0 3px var(--out-line); }
+.node.selected { background: var(--select); }
+#wires .hidden { display: none; }
+#details { position: fixed; right: 18px; bottom: 18px; width: min(380px, calc(100vw - 36px)); max-height: 70vh;
+  overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 30px #0003; padding: 14px 16px; z-index: 5; }
+#details h2 { margin: 0 30px 2px 0; font-size: 18px; }
+#details .where { color: var(--muted); margin: 0 0 10px; }
+#details h3 { font-size: 12px; color: var(--muted); margin: 12px 0 4px; }
+#details ul { margin: 0; padding-left: 18px; }
+#details li button { border: 0; background: none; padding: 0; color: var(--focus); cursor: pointer; text-align: left; }
+#details .close { position: absolute; top: 10px; right: 10px; border: 1px solid var(--line); background: var(--panel);
+  border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+#details a { color: var(--focus); }
+#details code { font: 12px var(--mono); }
+footer { padding: 0 28px 24px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.legend-dot { display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 1100px) {
+  #board { grid-template-columns: 1fr; }
+  .tailnet { grid-template-columns: 1fr; }
+  #wires { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .node, #wires path { transition: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#board">Skip to the diagram</a>
+<header class="top">
+  <div>
+    <h1>Infraflow</h1>
+    <p id="summary"></p>
+  </div>
+  <div class="tools">
+    <label for="search" class="skip">Search</label>
+    <input id="search" type="search" placeholder="Search (press /)" autocomplete="off">
+    <button id="theme" type="button" aria-label="Color theme">Theme: Auto</button>
+  </div>
+</header>
+<div class="filters" id="filters" role="group" aria-label="Show connections"><span class="hint">Connections:</span>
+  <label><input type="checkbox" id="all"> <span>Always Show All</span></label></div>
+<main id="board" aria-label="Infrastructure diagram. Each item is a button; press Enter for details."></main>
+<aside id="details" hidden aria-live="polite"></aside>
+<footer>
+  <span>Point at, tab to or click an item: its connections light up and click shows details. Esc clears. Lines show traffic between machines, inside them and out to the internet.</span>
+  <span class="legend-dot"><i class="dot app"></i>App</span>
+  <span class="legend-dot"><i class="dot database"></i>Database</span>
+  <span class="legend-dot"><i class="dot cache"></i>Cache</span>
+  <span class="legend-dot"><i class="dot worker"></i>Worker</span>
+  <span>Generated by make diagram</span>
+</footer>
+<script>
+"use strict";
+const MODEL = /*MODEL*/null;
+const LINE_ICONS = {
+  laptop: "M4 5h16v10H4zM2 19h20",
+  server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
+  key: "M14 10a4 4 0 1 0-3.5 4L9 16v2h2v2h3l1.5-1.5M14 10h.01",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  dns: "M4 6h16M4 12h16M4 18h10",
+  refresh: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
+  desktop: "M3 4h18v12H3zM8 20h8M12 16v4",
+  box: "M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10",
+};
+const BRAND = { docker: "#1d63ed", nginx: "#009639", nextcloud: "#0082c9", postgresql: "#4169e1", tailscale: "currentColor" };
+const items = MODEL.items;
+const nodes = new Map();      // id -> [elements]
+const byNode = new Map();     // id -> [link index]
+let selected = null;
+
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid) e.append(kid);
+  return e;
+};
+
+function icon(name, size = 20, label = "") {
+  const ns = "http://www.w3.org/2000/svg";
+  if (!MODEL.logos[name] && !LINE_ICONS[name]) {
+    const span = el("span", { class: "initials", "aria-hidden": "true", text: (label || name).slice(0, 2) });
+    span.style.width = span.style.height = size + "px";
+    return span;
+  }
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", size); svg.setAttribute("height", size);
+  svg.setAttribute("class", "icon"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  if (MODEL.logos[name]) { path.setAttribute("d", MODEL.logos[name]); path.setAttribute("fill", BRAND[name] || "currentColor"); }
+  else { path.setAttribute("d", LINE_ICONS[name]); path.setAttribute("class", "icon-line"); }
+  svg.append(path);
+  return svg;
+}
+
+function node(id, cls, ...kids) {
+  const b = el("button", { type: "button", class: "node " + cls, "data-id": id }, ...kids);
+  if (!nodes.has(id)) nodes.set(id, []);
+  nodes.get(id).push(b);
+  return b;
+}
+
+function label(name, sub) {
+  return el("span", { class: "lbl" }, el("b", { text: name }), sub ? el("small", { text: sub }) : null);
+}
+
+function containerIcon(c) {
+  return /postgres/.test(c.image || "") ? icon("postgresql", 14) : null;
+}
+
+function drawServer(m) {
+  const box = el("article", { class: "machine server", "aria-label": "Server " + m.name });
+  box.append(node(m.id + ":machine", "head", icon("server", 22), label(m.name, m.meta)));
+  items[m.id + ":machine"] = { name: m.name, icon: "server", about: "A server on the tailnet. Everything it runs is listed below, on its host or in Docker.",
+    where: "Server", machine: m.id, ports: [], docs: m.docs };
+  const host = el("section", { class: "area host", "aria-label": "Host" }, el("h3", { text: "Host (Plain Linux)" }));
+  const chips = el("div", { class: "chips" });
+  for (const id of m.host) chips.append(node(id, "chip", icon(items[id].icon, 15), el("span", { text: items[id].name })));
+  host.append(chips);
+  box.append(host);
+  if (m.edge.length || m.apps.length) {
+    const docker = el("section", { class: "area docker", "aria-label": "Docker" });
+    docker.append(el("h3", {}, icon("docker", 18), el("span", { text: "Docker (Containers Only)" })));
+    if (m.edge.length) {
+      docker.append(el("h4", { text: "Edge" }));
+      const row = el("div", { class: "edge-row" });
+      for (const id of m.edge) {
+        const it = items[id];
+        row.append(node(id, "card", icon(it.icon, 24, it.name), label(it.name, it.fqdn || it.image)));
+      }
+      docker.append(row);
+    }
+    docker.append(el("h4", { text: `Applications · ${m.apps.length}` }));
+    const apps = el("div", { class: "apps" });
+    for (const id of m.apps) {
+      const it = items[id];
+      const card = el("div", { class: "app" });
+      card.append(node(id, "", icon(it.icon, 22, it.name), label(it.name, it.fqdn)));
+      for (const cid of it.containers) {
+        const c = items[cid];
+        card.append(node(cid, "container", el("i", { class: "dot " + c.role, title: c.role }),
+          el("span", {}, c.name, " ", containerIcon(c)), el("code", { text: c.image })));
+      }
+      apps.append(card);
+    }
+    docker.append(apps);
+    box.append(docker);
+  }
+  return box;
+}
+
+function drawClient(m) {
+  const box = el("article", { class: "machine client", "aria-label": "Client " + m.name });
+  box.append(node(m.id, "head", icon("laptop", 22), label(m.name, m.meta)));
+  if (m.host.length) {
+    const host = el("section", { class: "area host", "aria-label": "Host" });
+    const chips = el("div", { class: "chips" });
+    for (const id of m.host) chips.append(node(id, "chip", icon(items[id].icon, 14), el("span", { text: items[id].name })));
+    host.append(chips);
+    box.append(host);
+  }
+  return box;
+}
+
+function build() {
+  document.getElementById("summary").textContent = `${MODEL.domain} · ${MODEL.summary}`;
+  const board = document.getElementById("board");
+  const tailnet = el("section", { class: "tailnet", "aria-label": "Tailscale tailnet" },
+    el("h2", {}, "Tailscale Tailnet", el("small", { text: "The only way in: every listener is on a tailnet address" })));
+  const clients = el("div", { class: "column", "aria-label": "Clients" });
+  const servers = el("div", { class: "column", "aria-label": "Servers" });
+  for (const m of MODEL.machines) (m.kind === "server" ? servers : clients).append(m.kind === "server" ? drawServer(m) : drawClient(m));
+  tailnet.append(clients, servers);
+  const internet = el("section", { class: "internet", "aria-label": "Internet" }, el("h2", { text: "Internet · Outbound Only" }));
+  for (const id of MODEL.outside) {
+    const it = items[id];
+    internet.append(node(id, "outside", icon(it.icon, 22), label(it.name, it.note)));
+  }
+  board.append(tailnet, internet);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = "wires"; svg.setAttribute("aria-hidden", "true");
+  svg.innerHTML = "<defs>" + Object.keys(MODEL.traffic).map(t =>
+    `<marker id="arrow-${t}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">` +
+    `<path d="M0 0L10 5L0 10z" style="fill:var(--t-${t})"/></marker>`).join("") + "</defs>";
+  board.append(svg);
+  MODEL.links.forEach((l, i) => {
+    for (const end of [l.from, l.to]) { if (!byNode.has(end)) byNode.set(end, []); byNode.get(end).push(i); }
+  });
+  const filters = document.getElementById("filters");
+  for (const [t, name] of Object.entries(MODEL.traffic)) {
+    if (!MODEL.links.some(l => l.type === t)) continue;
+    const box = el("input", { type: "checkbox", checked: "", "data-type": t });
+    box.addEventListener("change", draw);
+    const sw = el("span", { class: "swatch" }); sw.style.borderColor = `var(--t-${t})`;
+    filters.append(el("label", {}, box, sw, el("span", { text: name })));
+  }
+}
+
+function enabled(type) {
+  const box = document.querySelector(`#filters input[data-type="${type}"]`);
+  return !box || box.checked;
+}
+
+function anchor(rect, toward, base) {
+  if (Math.abs(rect.left - toward.left) < 24 && Math.abs(rect.top - toward.top) > 4) {
+    // Stacked in one column (containers of one application): loop out to the left.
+    return { x: rect.left - base.left, y: rect.top + rect.height / 2 - base.top, nx: -1, ny: 0 };
+  }
+  const cx = rect.left + rect.width / 2 - base.left, cy = rect.top + rect.height / 2 - base.top;
+  const tx = toward.left + toward.width / 2 - base.left, ty = toward.top + toward.height / 2 - base.top;
+  const dx = tx - cx, dy = ty - cy;
+  const horizontal = Math.abs(dx) > Math.abs(dy) * 1.4 || rect.right < toward.left || rect.left > toward.right;
+  if (horizontal) {
+    const x = dx > 0 ? rect.right - base.left : rect.left - base.left;
+    return { x, y: cy, nx: Math.sign(dx) || 1, ny: 0 };
+  }
+  const y = dy > 0 ? rect.bottom - base.top : rect.top - base.top;
+  return { x: cx, y, nx: 0, ny: Math.sign(dy) || 1 };
+}
+
+function draw() {
+  const svg = document.getElementById("wires");
+  const board = document.getElementById("board");
+  const base = board.getBoundingClientRect();
+  svg.querySelectorAll("path.wire").forEach(p => p.remove());
+  if (getComputedStyle(svg).display === "none") return;
+  MODEL.links.forEach((l, i) => {
+    const a = nodes.get(l.from)?.[0], b = nodes.get(l.to)?.[0];
+    if (!a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const p = anchor(ra, rb, base), q = anchor(rb, ra, base);
+    const bend = Math.max(30, Math.min(140, Math.hypot(q.x - p.x, q.y - p.y) / 3));
+    const d = `M${p.x} ${p.y} C${p.x + p.nx * bend} ${p.y + p.ny * bend} ${q.x + q.nx * bend} ${q.y + q.ny * bend} ${q.x} ${q.y}`;
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", "wire" + (["internal", "route"].includes(l.type) ? "" : " dashed") +
+      (["tailnet", "route"].includes(l.type) ? " base" : "") + (enabled(l.type) ? "" : " hidden"));
+    path.style.stroke = `var(--t-${l.type})`;
+    path.setAttribute("marker-end", `url(#arrow-${l.type})`);
+    path.dataset.index = i;
+    svg.append(path);
+  });
+  highlight(current);
+}
+
+let current = null;
+function highlight(id) {
+  current = id;
+  const board = document.getElementById("board");
+  document.querySelectorAll(".node.lit, .node.target").forEach(n => n.classList.remove("lit", "target"));
+  document.querySelectorAll("#wires path.lit").forEach(p => p.classList.remove("lit"));
+  board.classList.toggle("focused", !!id);
+  if (!id) return;
+  (nodes.get(id) || []).forEach(n => n.classList.add("lit", "target"));
+  for (const i of byNode.get(id) || []) {
+    const l = MODEL.links[i];
+    if (!enabled(l.type)) continue;
+    document.querySelector(`#wires path[data-index="${i}"]`)?.classList.add("lit");
+    for (const end of [l.from, l.to]) (nodes.get(end) || []).forEach(n => n.classList.add("lit"));
+  }
+  // An application card lights its containers too.
+  for (const cid of items[id]?.containers || []) (nodes.get(cid) || []).forEach(n => n.classList.add("lit"));
+}
+
+function machineName(id) {
+  const m = MODEL.machines.find(m => m.id === id);
+  return m ? `${m.name} (${m.kind === "server" ? "Server" : "Client"})` : id;
+}
+
+function show(id) {
+  const it = items[id];
+  const panel = document.getElementById("details");
+  document.querySelectorAll(".node.selected").forEach(n => n.classList.remove("selected"));
+  if (!it) { panel.hidden = true; selected = null; highlight(null); return; }
+  selected = id;
+  (nodes.get(id) || []).forEach(n => n.classList.add("selected"));
+  panel.replaceChildren();
+  const close = el("button", { type: "button", class: "close", "aria-label": "Close details", text: "×" });
+  close.addEventListener("click", () => { show(null); });
+  panel.append(close, el("h2", { text: it.name }));
+  const where = [it.where, it.machine ? "on " + machineName(it.machine) : null].filter(Boolean).join(" ");
+  panel.append(el("p", { class: "where", text: where }));
+  if (it.about) panel.append(el("p", { text: it.about }));
+  const facts = [];
+  if (it.fqdn) facts.push(["Address", it.fqdn]);
+  if (it.image) facts.push(["Image", it.image]);
+  if (it.upstream) facts.push(["nginx Forwards To", it.upstream]);
+  for (const [k, v] of facts) panel.append(el("h3", { text: k }), el("code", { text: v }));
+  if (it.ports.length) {
+    panel.append(el("h3", { text: "Listens On" }));
+    panel.append(el("ul", {}, ...it.ports.map(p => el("li", { text: p }))));
+  }
+  const links = (byNode.get(id) || []).map(i => MODEL.links[i]);
+  if (links.length) {
+    panel.append(el("h3", { text: "Talks To" }));
+    const ul = el("ul");
+    for (const l of links) {
+      const other = l.from === id ? l.to : l.from;
+      const go = el("button", { type: "button", text: (l.from === id ? "→ " : "← ") + items[other].name +
+        (items[other].machine && items[other].machine !== it.machine && items[other].machine !== other ? ` (${items[other].machine})` : "") });
+      go.addEventListener("click", () => { show(other); (nodes.get(other) || [])[0]?.focus(); });
+      ul.append(el("li", {}, go, el("span", { text: ": " + l.label + " · " + MODEL.traffic[l.type] })));
+    }
+    panel.append(ul);
+  }
+  if (it.docs) panel.append(el("p", {}, el("a", { href: it.docs, target: "_blank", rel: "noopener", text: "Open the docs" })));
+  panel.hidden = false;
+  highlight(id);
+}
+
+function bind() {
+  const board = document.getElementById("board");
+  board.addEventListener("click", e => {
+    const n = e.target.closest(".node");
+    show(n ? (n.dataset.id === selected ? null : n.dataset.id) : null);
+  });
+  board.addEventListener("mouseover", e => { const n = e.target.closest(".node"); if (n && !selected) highlight(n.dataset.id); });
+  board.addEventListener("mouseleave", () => { if (!selected) highlight(null); });
+  board.addEventListener("focusin", e => { const n = e.target.closest(".node"); if (n && !selected) highlight(n.dataset.id); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { show(null); document.getElementById("search").value = ""; search(""); }
+    if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); document.getElementById("search").focus(); }
+  });
+  const input = document.getElementById("search");
+  input.addEventListener("input", () => search(input.value));
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") { const first = document.querySelector(".node.match"); if (first) { show(first.dataset.id); first.focus(); } }
+  });
+  const themes = ["auto", "light", "dark"];
+  let theme = "auto";
+  const apply = () => {
+    const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.getElementById("theme").textContent = "Theme: " + theme[0].toUpperCase() + theme.slice(1);
+  };
+  document.getElementById("theme").addEventListener("click", () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; apply(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+  apply();
+  document.getElementById("all").addEventListener("change", e => board.classList.toggle("all", e.target.checked));
+  new ResizeObserver(draw).observe(board);
+  window.addEventListener("resize", draw);
+}
+
+function search(text) {
+  const q = text.trim().toLowerCase();
+  for (const [id, els] of nodes) {
+    const it = items[id];
+    const hay = [it.name, it.fqdn, it.image, it.about, it.machine].join(" ").toLowerCase();
+    els.forEach(n => n.classList.toggle("match", !!q && hay.includes(q)));
+  }
+}
+
+build();
+bind();
+draw();
+</script>
+</body>
+</html>

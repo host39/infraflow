@@ -3,6 +3,10 @@
 # forwards each application's name to that application on the edge network.
 # How a service folder works: docs/ADDING-SERVICES.md
 name: Entry Point (nginx)
+about: >-
+  The single way in. It listens only on the tailnet address, serves the
+  wildcard certificate with TLS 1.3 and X25519MLKEM768, and forwards each name
+  to its application.
 # Deploy after lego (10), before the applications it serves (default 50).
 order: 20
 # Writes one site per application with a subdomain (tasks.yml).

@@ -34,10 +34,10 @@ leaks: ## Secret scan and placeholder check
 images: ## Vulnerability scan of every pinned image
 	ci/images.sh
 
-diagram: ## Draw docs/infrastructure.svg from labs/ and services/
+diagram: ## Build docs/diagram.html from labs/ and services/
 	ci/diagram.sh
 
-diagram-check: ## Fail when docs/infrastructure.svg is stale
+diagram-check: ## Fail when docs/diagram.html is stale
 	ci/diagram.sh --check
 
 test: ## End-to-end test on a THROWAWAY machine (INFRAFLOW_THROWAWAY_HOST=1)
