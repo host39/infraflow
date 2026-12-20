@@ -80,6 +80,21 @@ services:
   applications: [nextcloud]
 ```
 
+## What Runs Where
+
+On each server, a few things run directly on the host and everything else
+runs in Docker containers, as the dashed box in the diagram shows.
+
+| Where | What | Why there |
+| --- | --- | --- |
+| Host | nftables firewall, automatic security updates | Part of the operating system |
+| Host | Tailscale | Gives the server its tailnet address before any container starts |
+| Host | Docker Engine | Runs the containers |
+| Host | A systemd timer | Starts the lego container once a day to renew the certificate |
+| Container | nginx | The single entry point, on the tailnet address |
+| Container | lego | Runs for a few seconds when started, then exits |
+| Container | Nextcloud (app and cron), PostgreSQL, Valkey | The application and what it needs |
+
 ## Get Started
 
 [Getting started](docs/getting-started.md) goes from an empty Debian 13 server
@@ -97,13 +112,14 @@ Then add more: [adding services and machines](docs/adding-services.md).
 
 | Guide | Covers |
 | --- | --- |
-| [Getting started](docs/getting-started.md) | First deploy, step by step |
-| [DNS providers](docs/dns-providers.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
+| [Getting Started](docs/getting-started.md) | First deploy, step by step |
+| [DNS Providers](docs/dns-providers.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
 | [Tailscale](docs/tailscale.md) | Tailnet policy, auth keys, clients |
 | [Secrets](docs/secrets.md) | Where secrets live and how they reach the server |
-| [Adding services and machines](docs/adding-services.md) | New applications, new machines, platform services |
+| [Adding Services and Machines](docs/adding-services.md) | New applications, new machines, platform services |
 | [Updates](docs/updates.md) | Dependabot, cooldowns, vulnerability scans |
-| [Leak prevention](docs/leak-prevention.md) | Placeholders, checks, what to do after a leak |
+| [Leak Prevention](docs/leak-prevention.md) | Placeholders, checks, what to do after a leak |
+| [Logos](docs/logos.md) | Where the diagram's product logos come from |
 
 ## Checks
 

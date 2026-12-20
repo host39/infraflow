@@ -54,7 +54,7 @@ STYLE = """
 .title{fill:#0f172a;font:700 28px var(--sans)}
 .sub{fill:#475569;font:500 14px var(--sans)}
 .region{fill:#f0f9ff;stroke:#7dd3fc;stroke-width:1.5;stroke-dasharray:6 5}
-.region-label{fill:#0369a1;font:700 12px var(--sans);letter-spacing:.08em}
+.region-label{fill:#0369a1;font:700 13px var(--sans)}
 .region-note{fill:#0369a1;font:500 12px var(--sans)}
 .card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
 .server{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5}
@@ -65,8 +65,10 @@ STYLE = """
 .big{fill:#0f172a;font:700 17px var(--sans)}
 .meta{fill:#64748b;font:500 12px var(--sans)}
 .mono{fill:#475569;font:500 11.5px var(--mono)}
-.section{fill:#64748b;font:700 11px var(--sans);letter-spacing:.08em}
+.section{fill:#64748b;font:700 12px var(--sans)}
 .badge{fill:#ffffff;stroke:#cbd5e1}
+.boxed{fill:#eef6ff;fill-opacity:.55;stroke:#60a5fa;stroke-width:1.3;stroke-dasharray:7 4}
+.box-label{fill:#1d4ed8;font:700 12px var(--sans)}
 .badge-text{fill:#334155;font:600 11px var(--sans)}
 .rule{stroke:#e2e8f0;stroke-width:1}
 .icon{fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -76,6 +78,7 @@ STYLE = """
 .link-label{fill:#0369a1;font:600 11px var(--sans)}
 .out-label{fill:#b45309;font:600 11px var(--sans)}
 .pill{fill:#ffffff}
+.logo-tailscale{fill:#242424}.logo-docker{fill:#1d63ed}.logo-nginx{fill:#009639}.logo-nextcloud{fill:#0082c9}.logo-postgresql{fill:#4169e1}
 .app{fill:#2563eb}.database{fill:#7c3aed}.cache{fill:#db2777}.worker{fill:#059669}
 .arrow-link{fill:#0284c7}.arrow-out{fill:#d97706}
 @media (prefers-color-scheme:dark){
@@ -91,15 +94,30 @@ STYLE = """
 .name,.big{fill:#e6edf3}
 .meta,.section{fill:#8b949e}
 .mono{fill:#a5b1c2}
-.badge{fill:#161b22;stroke:#30363d}.badge-text{fill:#c9d1d9}
+.badge{fill:#161b22;stroke:#30363d}
+.boxed{fill:#0c1a2e;fill-opacity:.6;stroke:#3b82f6}.box-label{fill:#93c5fd}.badge-text{fill:#c9d1d9}
 .rule{stroke:#30363d}
 .icon{stroke:#c9d1d9}
 .link,.route{stroke:#38bdf8}.arrow-link{fill:#38bdf8}.link-label{fill:#7dd3fc}
 .out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}
 .pill{fill:#0d1117}
+.logo-tailscale{fill:#f1f5f9}.logo-docker{fill:#4c8dff}.logo-nginx{fill:#22c55e}.logo-nextcloud{fill:#38a8f0}.logo-postgresql{fill:#7b9ff0}
 .app{fill:#60a5fa}.database{fill:#a78bfa}.cache{fill:#f472b6}.worker{fill:#34d399}
 }
 """
+
+# Platform parts that run directly on the host, not in a container.
+HOST_PARTS = [
+    ("system", "nftables Firewall", "shield"),
+    ("system", "Security Updates", "refresh"),
+    ("tailscale", "Tailscale", "tailscale"),
+    ("docker", "Docker Engine", "docker"),
+    ("lego", "Daily Renewal Timer", "clock"),
+]
+
+# Product logos from Simple Icons (docs/logos.md), drawn in each brand's color.
+LOGOS = {path.stem: re.search(r' d="([^"]+)"', path.read_text()).group(1)
+         for path in sorted((REPO / "ci" / "logos").glob("*.svg"))}
 
 ICONS = {
     "laptop": "M4 5h16v10H4zM2 19h20",
@@ -108,7 +126,8 @@ ICONS = {
     "lock": "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2",
     "globe": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
     "dns": "M4 6h16M4 12h16M4 18h10",
-    "net": "M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5zM12 8v4M12 12l-5.5 4.2M12 12l5.5 4.2",
+    "refresh": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+    "clock": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
 }
 
 
@@ -148,7 +167,10 @@ def rect(x, y, w, h, cls, r=10) -> str:
 
 
 def icon(name, x, y, size=20) -> str:
+    """A line icon, or a product logo when one is in ci/logos (Simple Icons, docs/logos.md)."""
     scale = size / 24
+    if name in LOGOS:
+        return f'<path transform="translate({x} {y}) scale({scale:g})" d="{LOGOS[name]}" class="logo-{name}"/>'
     return f'<path transform="translate({x} {y}) scale({scale:g})" d="{ICONS[name]}" class="icon"/>'
 
 
@@ -199,8 +221,12 @@ def load_service(services: Path, key: str, domain: str) -> Service:
 
 def draw_service(service: Service, x: int, y: int) -> list[str]:
     out = [rect(x, y, CARD_W, service.height, "card", 10)]
-    out.append(text(x + 14, y + 24, service.name, "name", CARD_W - 28))
-    out.append(text(x + 14, y + 42, service.fqdn, "meta", CARD_W - 28, size=12))
+    logo = service.key if service.key in LOGOS else None
+    shift = 28 if logo else 0
+    if logo:
+        out.append(icon(logo, x + 14, y + 13, 20))
+    out.append(text(x + 14 + shift, y + 24, service.name, "name", CARD_W - 28 - shift))
+    out.append(text(x + 14 + shift, y + 42, service.fqdn, "meta", CARD_W - 28 - shift, size=12))
     out.append(f'<line x1="{x + 1}" y1="{y + 52}" x2="{x + CARD_W - 1}" y2="{y + 52}" class="rule"/>')
     for index, container in enumerate(service.containers):
         row = y + 56 + ROW_H * index
@@ -219,40 +245,52 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
     body = []
     body.append(icon("server", SERVER_X + PAD, y + 19, 22))
     body.append(text(SERVER_X + PAD + 34, y + 27, name, "big", 400, size=17))
-    body.append(text(SERVER_X + PAD + 34, y + 45, "server · " + (", ".join(platform) or "no platform services"),
-                     "meta", 400, size=12))
-    bx = SERVER_X + SERVER_W - PAD
-    for label, icon_name in reversed([("Tailscale", "net"), ("nftables: tailnet only", "shield")]):
-        width = int(len(label) * 11 * SANS) + 34
-        bx -= width
-        markup, _ = badge(bx, y + 18, label, icon_name)
-        body.append(markup)
-        bx -= 8
+    body.append(text(SERVER_X + PAD + 34, y + 45, "Server · Debian", "meta", 400, size=12))
     y += head_h + 16
 
-    # Edge: the entry point and the certificate client.
-    body.append(text(SERVER_X + PAD, y + 4, "EDGE", "section"))
+    # What runs directly on the host, outside any container.
+    body.append(text(SERVER_X + PAD, y + 4, "On the Host", "section"))
+    y += 14
+    bx = SERVER_X + PAD
+    for service, label, icon_name in HOST_PARTS:
+        if service not in platform:
+            continue
+        width = int(len(label) * 11 * SANS) + 34
+        if bx + width > SERVER_X + SERVER_W - PAD:
+            bx, y = SERVER_X + PAD, y + 32
+        markup, _ = badge(bx, y, label, icon_name)
+        body.append(markup)
+        bx += width + 8
+    y += 24 + 22
+
+    # Everything below runs in Docker containers.
+    box_top = y
+    y += 44
+    box = len(body)
+    body.append(icon("docker", SERVER_X + PAD, box_top + 9, 15))
+    body.append(text(SERVER_X + PAD + 22, box_top + 21, "In Docker Containers", "box-label"))
+    body.append(text(SERVER_X + PAD, y + 4, "Edge", "section"))
     y += 14
     half = (SERVER_W - 2 * PAD - GAP) // 2
     nginx_x, lego_x = SERVER_X + PAD, SERVER_X + PAD + half + GAP
     body.append(rect(nginx_x, y, half, EDGE_H, "edge", 10))
-    body.append(icon("shield", nginx_x + 14, y + 20, 22))
-    body.append(text(nginx_x + 48, y + 28, "Entry point (nginx)", "name", half - 60))
-    body.append(text(nginx_x + 48, y + 47, "TLS 1.3, X25519MLKEM768, routes by name", "meta", half - 60, size=12))
+    body.append(icon("nginx", nginx_x + 14, y + 21, 22))
+    body.append(text(nginx_x + 48, y + 28, "Entry Point (nginx)", "name", half - 60))
+    body.append(text(nginx_x + 48, y + 47, "TLS 1.3, X25519MLKEM768, Routes by Name", "meta", half - 60, size=12))
     body.append(rect(lego_x, y, half, EDGE_H, "edge", 10))
     body.append(icon("lock", lego_x + 14, y + 20, 22))
     body.append(text(lego_x + 48, y + 28, "Certificates (lego)", "name", half - 60))
-    body.append(text(lego_x + 48, y + 47, f"*.{domain} from Let's Encrypt", "meta", half - 60, size=12))
+    body.append(text(lego_x + 48, y + 47, f"*.{domain}, Run Daily by the Host", "meta", half - 60, size=12))
     anchors = {"nginx": (nginx_x, y + EDGE_H // 2), "lego": (lego_x + half, y + EDGE_H // 2)}
     route_top = y + EDGE_H
     y += EDGE_H + 30
 
     # Services, three per row; a row is as tall as its tallest card.
-    body.append(text(SERVER_X + PAD, y + 4, f"APPLICATIONS · {len(services)}", "section"))
+    body.append(text(SERVER_X + PAD, y + 4, f"Applications · {len(services)}", "section"))
     y += 14
     route_x = nginx_x + 150
     body.append(path([(route_x, route_top), (route_x, y - 6)], "route", "arrow-link"))
-    body.append(text(route_x + 10, y - 12, "routes each name to its application", "link-label", 300, size=11))
+    body.append(text(route_x + 10, y - 12, "Routes Each Name to Its Application", "link-label", 300, size=11))
     # Masonry: each card goes into the shortest column, in lab order.
     columns = [y] * COLUMNS
     for service in services:
@@ -261,8 +299,10 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
         columns[column] += service.height + GAP
     y = max(columns)
     if not services:
-        body.append(text(SERVER_X + PAD, y + 16, "No applications yet", "meta", size=12))
+        body.append(text(SERVER_X + PAD, y + 16, "No Applications Yet", "meta", size=12))
         y += 30 + GAP
+    body.insert(box, rect(SERVER_X + 10, box_top, SERVER_W - 20, y - GAP + 12 - box_top, "boxed", 12))
+    y += 6
     height = y - top + PAD - GAP
     out.append(rect(SERVER_X, top, SERVER_W, height, "server", 14))
     out.append(f'<path d="M{SERVER_X} {top + head_h} V{top + 14} a14 14 0 0 1 14 -14 H{SERVER_X + SERVER_W - 14} '
@@ -303,7 +343,7 @@ def main() -> None:
         body.append(icon("laptop", CLIENT_X + 14, cy + 19, 22))
         body.append(text(CLIENT_X + 48, cy + 27, name, "name", CLIENT_W - 60))
         platform = (machines[name].get("services") or {}).get("platform") or []
-        body.append(text(CLIENT_X + 48, cy + 45, "client · " + ", ".join(platform), "meta", CLIENT_W - 60, size=12))
+        body.append(text(CLIENT_X + 48, cy + 45, "Client · " + ", ".join(p.title() for p in platform), "meta", CLIENT_W - 60, size=12))
         client_points.append(cy + CLIENT_H // 2)
         cy += CLIENT_H + CLIENT_GAP
     clients_bottom = cy - CLIENT_GAP
@@ -321,20 +361,20 @@ def main() -> None:
     region_bottom = max(servers_bottom, clients_bottom) + 28
     region_right = SERVER_X + SERVER_W + 16
     region = [rect(MARGIN, region_top, region_right - MARGIN, region_bottom - region_top, "region", 18),
-              text(MARGIN + 20, region_top + 28, "TAILSCALE TAILNET", "region-label"),
-              text(MARGIN + 160, region_top + 28, "the only way in: every listener is on a tailnet address",
+              text(MARGIN + 20, region_top + 28, "Tailscale Tailnet", "region-label"),
+              text(MARGIN + 150, region_top + 28, "The Only Way In: Every Listener Is on a Tailnet Address",
                    "region-note", 600, size=12)]
 
     # Outbound: what each server reaches on the internet.
     outside = [
-        ("Let's Encrypt", "certificate authority (ACME)", "lock"),
-        ("DNS provider", "wildcard A, challenge TXT", "dns"),
-        ("Tailscale", "coordination server", "net"),
-        ("Image registries", "pinned images, pulled on deploy", "globe"),
+        ("Let's Encrypt", "Certificate Authority (ACME)", "lock"),
+        ("DNS Provider", "Wildcard A, Challenge TXT", "dns"),
+        ("Tailscale", "Coordination Server", "tailscale"),
+        ("Image Registries", "Pinned Images, Pulled on Deploy", "globe"),
     ]
     oy = region_top + 56
     out_points = []
-    body.append(text(OUT_X, region_top + 28, "INTERNET · OUTBOUND ONLY", "section"))
+    body.append(text(OUT_X, region_top + 28, "Internet · Outbound Only", "section"))
     for title, note, icon_name in outside:
         body.append(rect(OUT_X, oy, OUT_W, OUT_H, "outside", 10))
         body.append(icon(icon_name, OUT_X + 14, oy + 19, 22))
@@ -357,17 +397,20 @@ def main() -> None:
     legend = [f'<line x1="{MARGIN}" y1="{ly - 18}" x2="{WIDTH - MARGIN}" y2="{ly - 18}" class="rule"/>']
     lx = MARGIN
     legend.append(path([(lx, ly), (lx + 34, ly)], "link", "arrow-link"))
-    legend.append(text(lx + 44, ly + 4, "tailnet traffic", "meta", size=12))
+    legend.append(text(lx + 44, ly + 4, "Tailnet Traffic", "meta", size=12))
     lx += 150
     legend.append(path([(lx, ly), (lx + 34, ly)], "out", "arrow-out"))
-    legend.append(text(lx + 44, ly + 4, "outbound from servers", "meta", size=12))
+    legend.append(text(lx + 44, ly + 4, "Outbound From Servers", "meta", size=12))
     lx += 190
     legend.append(path([(lx, ly), (lx + 34, ly)], "route"))
-    legend.append(text(lx + 44, ly + 4, "nginx routes each name to its application", "meta", size=12))
-    lx += 290
+    legend.append(text(lx + 44, ly + 4, "nginx Routes Each Name to Its Application", "meta", size=12))
+    lx += 300
+    legend.append(rect(lx, ly - 8, 34, 16, "boxed", 5))
+    legend.append(text(lx + 44, ly + 4, "Runs in Docker", "meta", size=12))
+    lx += 160
     for kind in ("app", "database", "cache", "worker"):
         legend.append(f'<circle cx="{lx + 5}" cy="{ly}" r="4.5" class="{kind}"/>')
-        legend.append(text(lx + 16, ly + 4, kind, "meta", size=12))
+        legend.append(text(lx + 16, ly + 4, kind.title(), "meta", size=12))
         lx += 92
     legend.append(text(WIDTH - MARGIN, ly + 4, "Generated by make diagram", "meta", size=12, anchor="end"))
     height = ly + 28
