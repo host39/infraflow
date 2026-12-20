@@ -5,11 +5,11 @@
     "tag:server": ["autogroup:admin"],
   },
   "grants": [
-    // Everyone in the tailnet may use the lab's DNS and web entry point.
+    // Everyone in the tailnet may use the lab's web entry point.
     {
       "src": ["autogroup:member"],
       "dst": ["tag:server"],
-      "ip": ["udp:53", "tcp:53", "tcp:80", "tcp:443"],
+      "ip": ["tcp:80", "tcp:443"],
     },
     // Only admins may SSH to servers (the deployer runs Ansible over SSH).
     {

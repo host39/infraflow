@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Test-only additions (lego_extra_env, lego_extra_volumes, lego_networks).
+services:
+  lego:
+    environment: {{ lego_extra_env | to_json }}
+    volumes: {{ lego_extra_volumes | to_json }}
+{% if lego_networks %}
+    networks: {{ lego_networks | to_json }}
+networks:
+{%   for network in lego_networks %}
+  {{ network }}:
+    external: true
+{%   endfor %}
+{% endif %}

@@ -1,6 +1,0 @@
----
-# Join the tailnet with the one-off auth key from the secrets file
-# (tailscale_auth_key). Turned off only for throwaway CI hosts, which then set
-# infraflow_listen_address themselves.
-tailscale_enabled: true
-tailscale_repo: https://pkgs.tailscale.com/stable/debian

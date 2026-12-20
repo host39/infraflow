@@ -4,7 +4,7 @@
 version: 2
 updates:
   - package-ecosystem: docker-compose
-    directories: ["/services/*", "/roles/*/templates", "/ci/acme-test"]
+    directories: ["/services/applications/*", "/services/platform/*/templates", "/ci/acme-test"]
     schedule:
       interval: daily
     cooldown:

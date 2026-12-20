@@ -27,8 +27,8 @@ ALLOWED_NETWORKS = [ipaddress.ip_network(n) for n in (
 ALLOWED_DOMAINS = (
     "example.com", "example.net", "example.org", "github.com", "githubusercontent.com", "github.io",
     "docker.com", "docker.io", "tailscale.com", "letsencrypt.org", "cloudflare.com", "nextcloud.com",
-    "d2lang.com", "1984.hosting", "1984.is", "ansible.com", "getsops.io", "age-encryption.org",
-    "valkey.io", "postgresql.org", "coredns.io", "nginx.org", "go-acme.github.io", "pypi.org",
+    "1984.hosting", "1984.is", "ansible.com", "getsops.io", "age-encryption.org",
+    "valkey.io", "postgresql.org", "afraid.org", "acme.sh", "nginx.org", "go-acme.github.io", "pypi.org",
     "trivy.dev", "debian.org", "ghcr.io", "containerd.io",
 )
 # Placeholders in angle brackets, such as <tailnet>.ts.net, are fine.

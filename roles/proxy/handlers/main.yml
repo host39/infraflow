@@ -1,6 +1,0 @@
----
-- name: Reload nginx
-  ansible.builtin.command:
-    cmd: docker compose exec -T nginx sh -c 'nginx -t -q && nginx -s reload'
-    chdir: "{{ proxy_dir }}"
-  changed_when: true

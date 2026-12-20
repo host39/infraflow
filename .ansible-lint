@@ -4,5 +4,5 @@ exclude_paths:
   - .github/
   - ci/acme-test/
   - examples/
-  - services/
-  - roles/*/templates/
+  - services/applications/
+  - services/platform/*/templates/

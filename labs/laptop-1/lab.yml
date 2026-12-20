@@ -1,0 +1,7 @@
+---
+# laptop-1: the example client. It runs the Tailscale app and opens the lab's
+# services in a browser. The playbook does not configure clients yet.
+kind: client
+services:
+  platform: [tailscale]
+  applications: []

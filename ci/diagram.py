@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""Write the infrastructure diagram (D2 source) for an inventory.
+"""Draw the infrastructure diagram (SVG) for an inventory.
 
-Reads the inventory (machines, their enabled services, the lab domain) and
-each enabled service's service.yml and compose.yaml, so the diagram always
-matches the configuration. `make diagram` renders it to SVG with D2.
+Reads the labs (labs/<name>/lab.yml: each machine and what it runs, and
+labs/common/settings.yml: the lab domain) and each application's service.yml
+and compose.yaml, so the diagram always matches the configuration. The layout is a fixed grid, so the drawing grows
+downwards as machines and services are added and nothing ever overlaps:
 
-Usage: diagram.py INVENTORY > infrastructure.d2
+- left: the tailnet's client devices, joined by one bus to every server;
+- middle: one card per server with its entry point, its certificate client
+  and its application cards in three columns, one row per container;
+- right: what the servers reach outbound.
+
+The SVG carries its own light and dark colors (prefers-color-scheme), uses
+system fonts, and shortens long names with an ellipsis and a tooltip.
+
+Usage: diagram.py [LABS_DIR [APPLICATIONS_DIR]] > infrastructure.svg
 """
 
 import re
 import sys
+from dataclasses import dataclass, field
+from html import escape
 from pathlib import Path
 
 import yaml
@@ -17,97 +28,373 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
 
+# Canvas and grid, in pixels.
+WIDTH = 1480
+MARGIN = 32
+HEADER = 112
+CLIENT_X, CLIENT_W, CLIENT_H, CLIENT_GAP = 56, 236, 60, 14
+BUS_X = 320
+SERVER_X, SERVER_W = 352, 760
+OUT_BUS_X = SERVER_X + SERVER_W + 36
+OUT_X = OUT_BUS_X + 20
+OUT_W, OUT_H, OUT_GAP = WIDTH - MARGIN - OUT_X, 60, 16
+PAD = 20
+COLUMNS = 3
+GAP = 16
+CARD_W = (SERVER_W - 2 * PAD - (COLUMNS - 1) * GAP) // COLUMNS
+ROW_H = 40
+EDGE_H = 64
 
-def quote(text: str) -> str:
-    escaped = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-    return '"' + escaped + '"'
+# Average glyph widths as a share of the font size, kept generous so the
+# shortened text fits with any common system font.
+SANS, MONO = 0.58, 0.62
+
+STYLE = """
+.bg{fill:#ffffff}
+.title{fill:#0f172a;font:700 28px var(--sans)}
+.sub{fill:#475569;font:500 14px var(--sans)}
+.region{fill:#f0f9ff;stroke:#7dd3fc;stroke-width:1.5;stroke-dasharray:6 5}
+.region-label{fill:#0369a1;font:700 12px var(--sans);letter-spacing:.08em}
+.region-note{fill:#0369a1;font:500 12px var(--sans)}
+.card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}
+.server{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5}
+.server-head{fill:#e2e8f0}
+.edge{fill:#ffffff;stroke:#38bdf8;stroke-width:1.5}
+.outside{fill:#fffbeb;stroke:#f59e0b;stroke-width:1.2;stroke-dasharray:4 3}
+.name{fill:#0f172a;font:650 14px var(--sans)}
+.big{fill:#0f172a;font:700 17px var(--sans)}
+.meta{fill:#64748b;font:500 12px var(--sans)}
+.mono{fill:#475569;font:500 11.5px var(--mono)}
+.section{fill:#64748b;font:700 11px var(--sans);letter-spacing:.08em}
+.badge{fill:#ffffff;stroke:#cbd5e1}
+.badge-text{fill:#334155;font:600 11px var(--sans)}
+.rule{stroke:#e2e8f0;stroke-width:1}
+.icon{fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.link{fill:none;stroke:#0284c7;stroke-width:2}
+.out{fill:none;stroke:#d97706;stroke-width:1.6;stroke-dasharray:5 4}
+.route{fill:none;stroke:#0284c7;stroke-width:1.5;stroke-dasharray:2 4}
+.link-label{fill:#0369a1;font:600 11px var(--sans)}
+.out-label{fill:#b45309;font:600 11px var(--sans)}
+.pill{fill:#ffffff}
+.app{fill:#2563eb}.database{fill:#7c3aed}.cache{fill:#db2777}.worker{fill:#059669}
+.arrow-link{fill:#0284c7}.arrow-out{fill:#d97706}
+@media (prefers-color-scheme:dark){
+.bg{fill:#0d1117}
+.title{fill:#f1f5f9}.sub{fill:#94a3b8}
+.region{fill:#0b1d2b;stroke:#0e7490}
+.region-label,.region-note{fill:#67e8f9}
+.card{fill:#161b22;stroke:#30363d}
+.server{fill:#0f141a;stroke:#3d4652}
+.server-head{fill:#1c232c}
+.edge{fill:#161b22;stroke:#0ea5e9}
+.outside{fill:#1f1a0e;stroke:#b45309}
+.name,.big{fill:#e6edf3}
+.meta,.section{fill:#8b949e}
+.mono{fill:#a5b1c2}
+.badge{fill:#161b22;stroke:#30363d}.badge-text{fill:#c9d1d9}
+.rule{stroke:#30363d}
+.icon{stroke:#c9d1d9}
+.link,.route{stroke:#38bdf8}.arrow-link{fill:#38bdf8}.link-label{fill:#7dd3fc}
+.out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}
+.pill{fill:#0d1117}
+.app{fill:#60a5fa}.database{fill:#a78bfa}.cache{fill:#f472b6}.worker{fill:#34d399}
+}
+"""
+
+ICONS = {
+    "laptop": "M4 5h16v10H4zM2 19h20",
+    "server": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
+    "shield": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+    "key": "M15 7a4 4 0 1 0-3.9 5L4 19v2h3v-2h2v-2h2l1.1-1.1A4 4 0 0 0 15 7z",
+    "globe": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+    "dns": "M4 6h16M4 12h16M4 18h10",
+    "net": "M12 3v6M5 21v-4h14v4M12 9a3 3 0 1 0 0 .01M12 12v5",
+}
 
 
-def compose_services(name: str) -> dict:
+@dataclass
+class Container:
+    name: str
+    image: str
+    role: str
+
+
+@dataclass
+class Service:
+    key: str
+    name: str
+    fqdn: str
+    containers: list[Container] = field(default_factory=list)
+
+    @property
+    def height(self) -> int:
+        return 58 + ROW_H * len(self.containers) + 6
+
+
+def fit(text: str, size: float, width: float, ratio: float = SANS) -> str:
+    """Shortens text to fit a width, ending it with an ellipsis."""
+    limit = max(1, int(width / (size * ratio)))
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def text(x, y, value, cls, width=None, size=14, ratio=SANS, anchor="start") -> str:
+    shown = fit(value, size, width, ratio) if width else value
+    tip = f"<title>{escape(value)}</title>" if shown != value else ""
+    return f'<text x="{x}" y="{y}" class="{cls}" text-anchor="{anchor}">{tip}{escape(shown)}</text>'
+
+
+def rect(x, y, w, h, cls, r=10) -> str:
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" class="{cls}"/>'
+
+
+def icon(name, x, y, size=20) -> str:
+    scale = size / 24
+    return f'<path transform="translate({x} {y}) scale({scale:g})" d="{ICONS[name]}" class="icon"/>'
+
+
+def badge(x, y, label, icon_name=None) -> tuple[str, int]:
+    w = int(len(label) * 11 * SANS) + (34 if icon_name else 18)
+    parts = [rect(x, y, w, 24, "badge", 12)]
+    if icon_name:
+        parts.append(icon(icon_name, x + 8, y + 5, 14))
+    parts.append(text(x + (26 if icon_name else 9), y + 16, label, "badge-text"))
+    return "".join(parts), w
+
+
+def path(points, cls, marker=None) -> str:
+    d = "M" + " L".join(f"{x} {y}" for x, y in points)
+    end = f' marker-end="url(#{marker})"' if marker else ""
+    return f'<path d="{d}" class="{cls}"{end}/>'
+
+
+def role(key: str, spec: dict) -> str:
+    image = spec.get("image", "").lower()
+    command = " ".join(map(str, [spec.get("entrypoint", ""), spec.get("command", "")])).lower()
+    if re.search(r"postgres|mariadb|mysql|mongo", image):
+        return "database"
+    if re.search(r"valkey|redis|memcached|keydb", image):
+        return "cache"
+    if re.search(r"cron|worker|queue|job", key + " " + command):
+        return "worker"
+    return "app"
+
+
+def short_image(image: str) -> str:
+    name = image.split("@")[0]
+    repo, _, tag = name.rpartition(":") if ":" in name.split("/")[-1] else (name, "", "")
+    return f"{repo.split('/')[-1]}:{tag}" if tag else repo.split("/")[-1]
+
+
+def load_service(services: Path, key: str, domain: str) -> Service:
+    definition = yaml.safe_load((services / key / "service.yml").read_text())
     # The compose file is a Jinja template that is also valid YAML; the
     # placeholders only fill values the diagram does not show.
-    text = JINJA.sub("x", (REPO / "services" / name / "compose.yaml").read_text())
-    return yaml.safe_load(text).get("services", {})
+    compose = yaml.safe_load(JINJA.sub("x", (services / key / "compose.yaml").read_text()))
+    service = Service(key, definition.get("name", key), f"{definition['subdomain']}.{domain}")
+    for name, spec in (compose.get("services") or {}).items():
+        service.containers.append(Container(name, short_image(spec.get("image", "")), role(name, spec)))
+    return service
 
 
-def image_name(image: str) -> str:
-    return image.split("@")[0].split(":")[0].split("/")[-1]
+
+def draw_service(service: Service, x: int, y: int) -> list[str]:
+    out = [rect(x, y, CARD_W, service.height, "card", 10)]
+    out.append(text(x + 14, y + 24, service.name, "name", CARD_W - 28))
+    out.append(text(x + 14, y + 42, service.fqdn, "meta", CARD_W - 28, size=12))
+    out.append(f'<line x1="{x + 1}" y1="{y + 52}" x2="{x + CARD_W - 1}" y2="{y + 52}" class="rule"/>')
+    for index, container in enumerate(service.containers):
+        row = y + 56 + ROW_H * index
+        out.append(f'<circle cx="{x + 18}" cy="{row + 13}" r="4.5" class="{container.role}"><title>{container.role}</title></circle>')
+        out.append(text(x + 30, row + 17, container.name, "badge-text", CARD_W - 44, size=11))
+        out.append(text(x + 30, row + 32, container.image, "mono", CARD_W - 44, size=11.5, ratio=MONO))
+    return out
 
 
-def hosts(group: dict) -> dict:
-    return (group or {}).get("hosts") or {}
+def draw_server(name: str, platform: list[str], services: list[Service], domain: str, y: int) -> tuple[list[str], int, dict]:
+    """Returns the drawing, its height and the anchor points of its links."""
+    out = []
+    top = y
+    # Header.
+    head_h = 60
+    body = []
+    body.append(icon("server", SERVER_X + PAD, y + 19, 22))
+    body.append(text(SERVER_X + PAD + 34, y + 27, name, "big", 400, size=17))
+    body.append(text(SERVER_X + PAD + 34, y + 45, "server · " + (", ".join(platform) or "no platform services"),
+                     "meta", 400, size=12))
+    bx = SERVER_X + SERVER_W - PAD
+    for label, icon_name in reversed([("Tailscale", "net"), ("nftables: tailnet only", "shield")]):
+        width = int(len(label) * 11 * SANS) + 34
+        bx -= width
+        markup, _ = badge(bx, y + 18, label, icon_name)
+        body.append(markup)
+        bx -= 8
+    y += head_h + 16
+
+    # Edge: the entry point and the certificate client.
+    body.append(text(SERVER_X + PAD, y + 4, "EDGE", "section"))
+    y += 14
+    half = (SERVER_W - 2 * PAD - GAP) // 2
+    nginx_x, lego_x = SERVER_X + PAD, SERVER_X + PAD + half + GAP
+    body.append(rect(nginx_x, y, half, EDGE_H, "edge", 10))
+    body.append(icon("shield", nginx_x + 14, y + 20, 22))
+    body.append(text(nginx_x + 48, y + 28, "nginx · entry point", "name", half - 60))
+    body.append(text(nginx_x + 48, y + 47, "TLS 1.3, X25519MLKEM768, routes by name", "meta", half - 60, size=12))
+    body.append(rect(lego_x, y, half, EDGE_H, "edge", 10))
+    body.append(icon("key", lego_x + 14, y + 20, 22))
+    body.append(text(lego_x + 48, y + 28, "lego · certificate", "name", half - 60))
+    body.append(text(lego_x + 48, y + 47, f"*.{domain}, renewed daily", "meta", half - 60, size=12))
+    anchors = {"nginx": (nginx_x, y + EDGE_H // 2), "lego": (lego_x + half, y + EDGE_H // 2)}
+    route_top = y + EDGE_H
+    y += EDGE_H + 30
+
+    # Services, three per row; a row is as tall as its tallest card.
+    body.append(text(SERVER_X + PAD, y + 4, f"APPLICATIONS · {len(services)}", "section"))
+    y += 14
+    route_x = nginx_x + 150
+    body.append(path([(route_x, route_top), (route_x, y - 6)], "route", "arrow-link"))
+    body.append(text(route_x + 10, y - 12, "routes each name to its application", "link-label", 300, size=11))
+    # Masonry: each card goes into the shortest column, in lab order.
+    columns = [y] * COLUMNS
+    for service in services:
+        column = columns.index(min(columns))
+        body += draw_service(service, SERVER_X + PAD + column * (CARD_W + GAP), columns[column])
+        columns[column] += service.height + GAP
+    y = max(columns)
+    if not services:
+        body.append(text(SERVER_X + PAD, y + 16, "No applications yet", "meta", size=12))
+        y += 30 + GAP
+    height = y - top + PAD - GAP
+    out.append(rect(SERVER_X, top, SERVER_W, height, "server", 14))
+    out.append(f'<path d="M{SERVER_X} {top + head_h} V{top + 14} a14 14 0 0 1 14 -14 H{SERVER_X + SERVER_W - 14} '
+               f'a14 14 0 0 1 14 14 V{top + head_h} Z" class="server-head"/>')
+    out += body
+    return out, height, anchors
 
 
 def main() -> None:
-    inventory = yaml.safe_load(Path(sys.argv[1]).read_text())["all"]
-    domain = inventory["vars"]["infraflow_domain"]
-    groups = inventory.get("children", {})
-    servers = hosts(groups.get("servers"))
-    clients = hosts(groups.get("clients"))
+    labs = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "labs"
+    services_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "services" / "applications"
+    domain = yaml.safe_load((labs / "common" / "settings.yml").read_text())["infraflow_domain"]
+    machines = {path.parent.name: yaml.safe_load(path.read_text()) for path in sorted(labs.glob("*/lab.yml"))}
+    servers = {name: lab for name, lab in machines.items() if lab.get("kind") == "server"}
+    clients = [name for name, lab in machines.items() if lab.get("kind") == "client"]
 
-    out = [
-        "# Generated by ci/diagram.py from the inventory and service folders. Do not edit.",
-        "vars: {",
-        "  d2-config: {",
-        "    layout-engine: elk",
-        "    theme: 0",
-        "    dark-theme: 200",
-        "    pad: 32",
-        "  }",
-        "}",
-        "direction: right",
-        "classes: {",
-        "  machine: {style: {border-radius: 14; stroke-width: 2; font-size: 18; bold: true}}",
-        "  infra: {style: {border-radius: 8; font-size: 15}}",
-        "  service: {style: {border-radius: 12; stroke-width: 2; font-size: 16; bold: true}}",
-        "  container: {style: {border-radius: 8; font-size: 14}}",
-        "  outside: {shape: cloud; style: {font-size: 15}}",
-        "}",
-        f"title: {quote('infraflow · ' + domain)} {{shape: text; near: top-center; style: {{font-size: 26; bold: true}}}}",
-        "",
-        f"tailnet: {quote('Tailscale tailnet: the only way in')} {{",
-        "  style: {stroke-dash: 5; border-radius: 16; font-size: 16}",
+    body = []
+    region_top = HEADER
+    y = region_top + 56
+
+    # Servers, stacked.
+    server_anchors = []
+    for name, lab in servers.items():
+        enabled = [load_service(services_dir, key, domain)
+                   for key in (lab.get("services") or {}).get("applications") or []]
+        platform = (lab.get("services") or {}).get("platform") or []
+        drawing, height, anchors = draw_server(name, platform, enabled, domain, y)
+        body += drawing
+        server_anchors.append(anchors)
+        y += height + 28
+    servers_bottom = y - 28
+
+    # Clients, joined by one bus to every server's entry point.
+    cy = region_top + 56
+    client_points = []
+    for name in clients:
+        body.append(rect(CLIENT_X, cy, CLIENT_W, CLIENT_H, "card", 12))
+        body.append(icon("laptop", CLIENT_X + 14, cy + 19, 22))
+        body.append(text(CLIENT_X + 48, cy + 27, name, "name", CLIENT_W - 60))
+        platform = (machines[name].get("services") or {}).get("platform") or []
+        body.append(text(CLIENT_X + 48, cy + 45, "client · " + ", ".join(platform), "meta", CLIENT_W - 60, size=12))
+        client_points.append(cy + CLIENT_H // 2)
+        cy += CLIENT_H + CLIENT_GAP
+    clients_bottom = cy - CLIENT_GAP
+    links = []
+    if client_points and server_anchors:
+        ys = client_points + [a["nginx"][1] for a in server_anchors]
+        for point in client_points:
+            links.append(path([(CLIENT_X + CLIENT_W, point), (BUS_X, point)], "link"))
+        links.append(path([(BUS_X, min(ys)), (BUS_X, max(ys))], "link"))
+        for anchors in server_anchors:
+            nx, ny = anchors["nginx"]
+            links.append(path([(BUS_X, ny), (nx - 2, ny)], "link", "arrow-link"))
+        links.append(text(CLIENT_X + CLIENT_W + 6, client_points[0] - 8, "HTTPS", "link-label"))
+
+    region_bottom = max(servers_bottom, clients_bottom) + 28
+    region_right = SERVER_X + SERVER_W + 16
+    region = [rect(MARGIN, region_top, region_right - MARGIN, region_bottom - region_top, "region", 18),
+              text(MARGIN + 20, region_top + 28, "TAILSCALE TAILNET", "region-label"),
+              text(MARGIN + 160, region_top + 28, "the only way in: every listener is on a tailnet address",
+                   "region-note", 600, size=12)]
+
+    # Outbound: what each server reaches on the internet.
+    outside = [
+        ("Let's Encrypt", "certificate authority (ACME)", "key"),
+        ("DNS provider", "wildcard A, challenge TXT", "dns"),
+        ("Tailscale", "coordination server", "net"),
+        ("Image registries", "pinned images, pulled on deploy", "globe"),
     ]
+    oy = region_top + 56
+    out_points = []
+    body.append(text(OUT_X, region_top + 28, "INTERNET · OUTBOUND ONLY", "section"))
+    for title, note, icon_name in outside:
+        body.append(rect(OUT_X, oy, OUT_W, OUT_H, "outside", 10))
+        body.append(icon(icon_name, OUT_X + 14, oy + 19, 22))
+        body.append(text(OUT_X + 48, oy + 26, title, "name", OUT_W - 60))
+        body.append(text(OUT_X + 48, oy + 44, note, "meta", OUT_W - 60, size=12))
+        out_points.append(oy + OUT_H // 2)
+        oy += OUT_H + OUT_GAP
+    outbound = []
+    if server_anchors:
+        ys = out_points + [a["lego"][1] for a in server_anchors]
+        outbound.append(path([(OUT_BUS_X, min(ys)), (OUT_BUS_X, max(ys))], "out"))
+        for anchors in server_anchors:
+            lx, ly = anchors["lego"]
+            outbound.append(path([(lx, ly), (OUT_BUS_X, ly)], "out"))
+        for point in out_points:
+            outbound.append(path([(OUT_BUS_X, point), (OUT_X - 2, point)], "out", "arrow-out"))
 
-    for client in clients:
-        out.append(f"  {quote(client)}: {quote(client + chr(10) + 'client')} {{class: machine; shape: rectangle}}")
+    # Legend.
+    ly = max(region_bottom, oy) + 36
+    legend = [f'<line x1="{MARGIN}" y1="{ly - 18}" x2="{WIDTH - MARGIN}" y2="{ly - 18}" class="rule"/>']
+    lx = MARGIN
+    legend.append(path([(lx, ly), (lx + 34, ly)], "link", "arrow-link"))
+    legend.append(text(lx + 44, ly + 4, "tailnet traffic", "meta", size=12))
+    lx += 150
+    legend.append(path([(lx, ly), (lx + 34, ly)], "out", "arrow-out"))
+    legend.append(text(lx + 44, ly + 4, "outbound from servers", "meta", size=12))
+    lx += 190
+    legend.append(path([(lx, ly), (lx + 34, ly)], "route"))
+    legend.append(text(lx + 44, ly + 4, "nginx routes each name to its application", "meta", size=12))
+    lx += 290
+    for kind in ("app", "database", "cache", "worker"):
+        legend.append(f'<circle cx="{lx + 5}" cy="{ly}" r="4.5" class="{kind}"/>')
+        legend.append(text(lx + 16, ly + 4, kind, "meta", size=12))
+        lx += 92
+    legend.append(text(WIDTH - MARGIN, ly + 4, "Generated by make diagram", "meta", size=12, anchor="end"))
+    height = ly + 28
 
-    edges = []
-    for server, settings in servers.items():
-        node = f"tailnet.{quote(server)}"
-        out += [
-            f"  {quote(server)}: {quote(server + chr(10) + 'server')} {{",
-            "    class: machine",
-            f"    coredns: {quote('CoreDNS' + chr(10) + 'lab DNS for ' + domain)} {{class: infra}}",
-            f"    nginx: {quote('nginx' + chr(10) + 'single entry, TLS')} {{class: infra}}",
-            f"    lego: {quote('lego' + chr(10) + 'wildcard certificate')} {{class: infra}}",
-        ]
-        for name in (settings or {}).get("infraflow_services", []):
-            definition = yaml.safe_load((REPO / "services" / name / "service.yml").read_text())
-            fqdn = f"{definition['subdomain']}.{domain}"
-            containers = compose_services(name)
-            out.append(f"    {quote(name)}: {quote(definition.get('name', name) + chr(10) + fqdn)} {{")
-            out.append("      class: service")
-            for key, spec in containers.items():
-                image = spec.get("image", "")
-                out.append(f"      {quote(key)}: {quote(key + chr(10) + image_name(image))} {{class: container}}")
-            for key, spec in containers.items():
-                for dependency in spec.get("depends_on", {}) or {}:
-                    out.append(f"      {quote(key)} -> {quote(dependency)}")
-            out.append("    }")
-            entry = next(iter(containers))
-            out.append(f"    nginx -> {quote(name)}.{quote(entry)}: {quote(fqdn)}")
-        out.append("  }")
-        for client in clients:
-            edges.append(f"tailnet.{quote(client)} -> {node}.coredns: DNS 53")
-            edges.append(f"tailnet.{quote(client)} -> {node}.nginx: HTTPS 443")
-        edges.append(f"{node}.lego -> acme: DNS-01 challenge")
+    machines = f"{len(servers)} server{'s' * (len(servers) != 1)}, {len(clients)} client{'s' * (len(clients) != 1)}"
+    count = sum(len((lab.get("services") or {}).get("applications") or []) for lab in servers.values())
+    header = [text(MARGIN, 52, "infraflow", "title"),
+              text(MARGIN, 80, f"{domain} · {machines} · {count} application{'s' * (count != 1)}", "sub")]
 
-    out.append("}")
-    out.append("")
-    out.append(f"acme: {quote("DNS provider + Let's Encrypt" + chr(10) + 'outbound only')} {{class: outside}}")
-    out += edges
-    print("\n".join(out))
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" '
+        f'role="img" aria-labelledby="t">',
+        f'<title id="t">infraflow infrastructure for {escape(domain)}</title>',
+        '<style>:root{--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;'
+        '--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}'
+        + "".join(line.strip() for line in STYLE.strip().splitlines()) + "</style>",
+        "<defs>",
+        '<marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+        '<path d="M0 0L10 5L0 10z" class="arrow-link"/></marker>',
+        '<marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+        '<path d="M0 0L10 5L0 10z" class="arrow-out"/></marker>',
+        "</defs>",
+        rect(0, 0, WIDTH, height, "bg", 0),
+        *header, *region, *links, *outbound, *body, *legend,
+        "</svg>",
+    ]
+    print("\n".join(svg))
 
 
 if __name__ == "__main__":

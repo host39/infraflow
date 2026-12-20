@@ -1,0 +1,61 @@
+---
+# Deploys one application: renders services/applications/<name>/ into
+# /srv/infraflow/<name>/ and starts it with Docker Compose. labs/common/deploy.yml
+# includes this once per application the lab runs.
+- name: Set the names for this application
+  ansible.builtin.set_fact:
+    app_name: "{{ app.key }}"
+    app_def: "{{ app.value }}"
+    app_dir: "{{ infraflow_root }}/{{ app.key }}"
+    app_fqdn: "{{ app.value.subdomain }}.{{ infraflow_domain }}"
+
+- name: Check the secrets of {{ app_name }}
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.vars', app_name ~ '_' ~ item, default='') | length > 0
+    fail_msg: "Add {{ app_name }}_{{ item }} to the secrets file (make secrets)."
+    quiet: true
+  loop: "{{ app_def.secrets | default([]) }}"
+
+- name: Create the folders of {{ app_name }}
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ app_dir }}", mode: "0755" }
+    - { path: "{{ app_dir }}/secrets", mode: "0700" }
+
+# Secret files are bind-mounted one by one, so the 0700 folder keeps them
+# from other host users while the container's own user can still read them.
+- name: Write the secrets of {{ app_name }}
+  ansible.builtin.copy:
+    dest: "{{ app_dir }}/secrets/{{ item }}"
+    content: "{{ lookup('ansible.builtin.vars', app_name ~ '_' ~ item) }}"
+    mode: "0444"
+  loop: "{{ app_def.secrets | default([]) }}"
+  no_log: true
+  register: app_secrets
+
+- name: Write the extra files of {{ app_name }}
+  ansible.builtin.template:
+    src: "{{ infraflow_applications_dir }}/{{ app_name }}/{{ item.src }}"
+    dest: "{{ app_dir }}/{{ item.dest }}"
+    mode: "{{ item.mode | default('0644') }}"
+  loop: "{{ app_def.files | default([]) }}"
+  no_log: true
+  register: app_files
+
+- name: Write the compose file of {{ app_name }}
+  ansible.builtin.template:
+    src: "{{ infraflow_applications_dir }}/{{ app_name }}/compose.yaml"
+    dest: "{{ app_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Start the application and wait until it is healthy, {{ app_name }}
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    state: present
+    # Changed secrets or files are read only at start, so recreate then.
+    recreate: "{{ 'always' if (app_secrets.changed or app_files.changed) else 'auto' }}"
+    wait: true
+    wait_timeout: "{{ app_def.wait_timeout | default(300) }}"
