@@ -6,7 +6,7 @@
     sysctl_file: /etc/sysctl.d/60-infraflow.conf
     state: present
 
-- name: Create the infraflow root
+- name: Create the Infraflow root
   ansible.builtin.file:
     path: "{{ infraflow_root }}"
     state: directory

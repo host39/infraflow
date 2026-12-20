@@ -63,7 +63,7 @@ Automatic renewal, lego code `cloudflare`.
    | Client IP Address Filtering | Optional: your public IP addresses |
    | TTL | Optional: an end date, if you rotate tokens on a schedule |
 
-5. **Configure infraflow:** `lego_dns_provider: cloudflare` in
+5. **Configure Infraflow:** `lego_dns_provider: cloudflare` in
    `labs/common/settings.yml`,
    and give `make secrets` the value `CLOUDFLARE_DNS_API_TOKEN=<token>`.
 
@@ -78,7 +78,7 @@ A note on subdomains: the lab's records are ordinary records inside the
 needs nothing special. What Cloudflare limits to the Enterprise plan is
 [subdomain setup](https://developers.cloudflare.com/dns/zone-setups/subdomain-setup/),
 where `lab.example.com` becomes a separate zone with its own nameservers.
-infraflow does not need that.
+Infraflow does not need that.
 
 ## 1984 Hosting FreeDNS
 
@@ -90,7 +90,7 @@ have any name inside the domain, subdomains and wildcards included, so
 
 1984 FreeDNS has no API that lego supports. The acme.sh client has a plugin
 for it that logs in to the 1984 website with your username, password and
-TOTP secret; infraflow does not use it, because it depends on the website's
+TOTP secret; Infraflow does not use it, because it depends on the website's
 login form and holds the keys to your whole account. Use it like this
 instead:
 
@@ -105,7 +105,7 @@ Not the same service as 1984 FreeDNS: the names are alike, but
 [FreeDNS at afraid.org](https://freedns.afraid.org/) is a separate, US-based
 service. It offers two things:
 
-- **DNS hosting for your own domain**, like 1984. This works for infraflow
+- **DNS hosting for your own domain**, like 1984. This works for Infraflow
   the same way: add the wildcard record by hand and use
   [challenge delegation](#delegate-only-the-challenge).
 - **Free subdomains of shared domains** that other people donated

@@ -457,13 +457,13 @@ def main() -> None:
 
     machines = f"{len(servers)} server{'s' * (len(servers) != 1)}, {len(clients)} client{'s' * (len(clients) != 1)}"
     count = sum(len((lab.get("services") or {}).get("applications") or []) for lab in servers.values())
-    header = [text(MARGIN, 52, "infraflow", "title"),
+    header = [text(MARGIN, 52, "Infraflow", "title"),
               text(MARGIN, 80, f"{domain} · {machines} · {count} application{'s' * (count != 1)}", "sub")]
 
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" '
         f'role="img" aria-labelledby="t">',
-        f'<title id="t">infraflow infrastructure for {escape(domain)}</title>',
+        f'<title id="t">Infraflow infrastructure for {escape(domain)}</title>',
         '<style>:root{--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;'
         '--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}'
         + "".join(line.strip() for line in STYLE.strip().splitlines()) + "</style>",
