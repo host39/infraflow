@@ -6,7 +6,7 @@ which services it runs.
 | Folder | What it is |
 | --- | --- |
 | [`server-1`](server-1/lab.yml) | The example home server: the whole platform, lego, nginx and Nextcloud |
-| [`laptop-1`](laptop-1/lab.yml) | The example client: the Tailscale app and a browser |
+| [`laptop-1`](laptop-1/lab.yml) | The example client and deployer: KDE Plasma, common apps, Tailscale |
 | [`common`](common) | What every lab shares: [`settings.yml`](common/settings.yml), the deploy playbook [`deploy.yml`](common/deploy.yml) and [`inventory.py`](common/inventory.py), which turns these folders into Ansible's inventory |
 
 These are placeholders. Keep your real machines in a private copy of this

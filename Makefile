@@ -17,8 +17,11 @@ setup: ## Install Ansible, linters and the pinned tools on the deployer
 secrets: ## Create or complete the encrypted secrets file
 	python3 scripts/make-secrets.py
 
-deploy: ## Build or update every server lab (LAB=<name> for one)
-	ansible-playbook -i labs/common/inventory.py labs/common/deploy.yml $(if $(LAB),--limit $(LAB))
+# Asks for the sudo password once; ASK_SUDO=0 where sudo needs none.
+ASK_SUDO ?= 1
+
+deploy: ## Build or update every lab (LAB=<name> for one, ASK_SUDO=0 for passwordless sudo)
+	ansible-playbook -i labs/common/inventory.py labs/common/deploy.yml $(if $(LAB),--limit $(LAB)) $(if $(filter 1,$(ASK_SUDO)),--ask-become-pass)
 
 check: lint leaks diagram-check ## Run the checks CI runs, except the image scan and the test
 

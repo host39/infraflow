@@ -1,6 +1,8 @@
 #!/usr/sbin/nft -f
 # {{ ansible_managed }}
 # Only the infraflow table is managed here; Docker keeps its own rules.
+{% set server = 'servers' in group_names %}
+{% set lan_ports = firewall_lan_ports + (firewall_kdeconnect_ports if desktop_apps.kdeconnect | default(false) and 'desktop' in infraflow_platform else []) %}
 table inet infraflow
 delete table inet infraflow
 
@@ -8,7 +10,7 @@ table inet infraflow {
   chain prerouting {
     type filter hook prerouting priority raw; policy accept;
     # A tailnet address is only reachable through tailscale0.
-    iifname { {{ system_firewall_lan_interfaces | map('to_json') | join(', ') }} } ip daddr 100.64.0.0/10 drop
+    iifname { {{ firewall_lan_interfaces | map('to_json') | join(', ') }} } ip daddr 100.64.0.0/10 drop
   }
 
   chain input {
@@ -18,9 +20,14 @@ table inet infraflow {
     iif lo accept
     meta l4proto { icmp, ipv6-icmp } accept
     udp dport 41641 accept comment "Tailscale direct connections"
+{% if server %}
     iifname "tailscale0" tcp dport { 22, 80, 443 } accept
-{% if system_firewall_ssh_from == 'any' %}
+{% if firewall_ssh_from == 'any' %}
     tcp dport 22 accept
 {% endif %}
+{% endif %}
+{% for rule in lan_ports %}
+    {{ rule.proto }} dport {{ rule.port }} accept
+{% endfor %}
   }
 }

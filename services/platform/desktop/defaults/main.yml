@@ -1,0 +1,24 @@
+---
+# A desktop for clients: KDE Plasma and the apps most people install.
+# kde installs Debian's KDE Plasma desktop (task-kde-desktop); none installs
+# no desktop and only the apps below.
+desktop_environment: kde
+# Turn each app on or off in a lab's settings. Apps from Debian unless noted.
+desktop_apps:
+  firefox: true       # firefox-esr
+  chromium: false
+  thunderbird: false
+  libreoffice: true
+  vlc: true
+  keepassxc: true
+  kdeconnect: true    # also opens its ports in the firewall service
+  vscodium: true      # from the VSCodium apt repository
+  flatpak: true       # with Flathub, for apps Debian does not ship
+  dev_tools: true     # build-essential, Python venv and pipx
+# The account that gets the VSCodium extensions.
+desktop_user: "{{ ansible_user | default('') }}"
+# VSCodium extensions by Open VSX id, for example editorconfig.editorconfig.
+desktop_vscodium_extensions: []
+desktop_vscodium_repo: https://download.vscodium.com/debs
+desktop_vscodium_key: https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/raw/master/pub.gpg
+desktop_flathub: https://dl.flathub.org/repo/flathub.flatpakrepo

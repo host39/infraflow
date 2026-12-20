@@ -1,0 +1,12 @@
+---
+# Servers: who may log in over SSH. Empty allows every account with a key;
+# the deploy user is always checked to be allowed.
+ssh_allow_users: ["{{ ansible_user | default('') }}"]
+# Key exchange. The default accepts post-quantum hybrids only (OpenSSH 9.9
+# and later, Debian 13); older clients are refused. Set to [] for OpenSSH's
+# own defaults.
+ssh_kex_algorithms:
+  - mlkem768x25519-sha256
+  - sntrup761x25519-sha512
+# Clients: the account whose ~/.ssh/config gets an entry per server.
+ssh_client_user: "{{ ansible_user | default('') }}"

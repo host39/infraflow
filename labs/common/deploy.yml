@@ -1,15 +1,15 @@
 ---
-# Builds every server lab: its platform services (system, Tailscale, Docker)
-# and then its applications (lego, nginx, Nextcloud...), as its
-# labs/<name>/lab.yml lists. Run it from the deployer: make deploy
-# (see docs/GETTING-STARTED.md).
-- name: Build servers
-  hosts: servers
+# Builds every lab, server or client: its platform services (system, SSH,
+# firewall, Tailscale, Docker, desktop) and then a server's applications
+# (lego, nginx, Nextcloud...), as its labs/<name>/lab.yml lists. Run it from
+# the deployer: make deploy (see docs/GETTING-STARTED.md).
+- name: Build every machine
+  hosts: all
   become: true
   vars:
     infraflow_applications_dir: "{{ (playbook_dir ~ '/../../services/applications') | realpath }}"
     # Platform services always run in this order: each needs the ones before.
-    infraflow_platform_order: [system, tailscale, docker]
+    infraflow_platform_order: [system, ssh, firewall, tailscale, docker, desktop]
   pre_tasks:
     - name: Refuse a secrets file inside the repository
       ansible.builtin.assert:
@@ -27,10 +27,11 @@
           - infraflow_domain is defined and infraflow_domain | length > 0
           - infraflow_platform | difference(infraflow_platform_order) | length == 0
           - infraflow_applications | length == 0 or 'docker' in infraflow_platform
+          - infraflow_applications | length == 0 or 'servers' in group_names
         fail_msg: >-
           Check labs/common/settings.yml and labs/{{ inventory_hostname }}/lab.yml: the
           domain is set, platform services are among {{ infraflow_platform_order | join(', ') }},
-          and applications need docker.
+          and applications run only on servers, with docker.
 
     - name: Read the definitions of the lab's applications
       ansible.builtin.set_fact:
@@ -60,10 +61,16 @@
   roles:
     - role: system
       when: "'system' in infraflow_platform"
+    - role: ssh
+      when: "'ssh' in infraflow_platform"
+    - role: firewall
+      when: "'firewall' in infraflow_platform"
     - role: tailscale
       when: "'tailscale' in infraflow_platform"
     - role: docker
       when: "'docker' in infraflow_platform"
+    - role: desktop
+      when: "'desktop' in infraflow_platform"
 
   tasks:
     # Each service.yml may set an order: lego (10) writes the certificate,
@@ -89,6 +96,7 @@
 
   post_tasks:
     - name: Show the public DNS record the lab needs
+      when: "'nginx' in infraflow_applications"
       ansible.builtin.debug:
         msg: >-
           Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address }}

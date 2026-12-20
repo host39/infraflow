@@ -1,0 +1,38 @@
+---
+# One ~/.ssh/config entry per server, by its tailnet name, so `ssh server-1`
+# works. The key itself is the person's: make one with ssh-keygen
+# (docs/MACHINE-SETUP.md); nothing here creates or copies keys.
+- name: Find the home folder of {{ ssh_client_user }}
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ ssh_client_user }}"
+
+- name: Create ~/.ssh
+  ansible.builtin.file:
+    path: "{{ ssh_home }}/.ssh"
+    state: directory
+    owner: "{{ ssh_client_user }}"
+    mode: "0700"
+  vars:
+    ssh_home: "{{ ansible_facts.getent_passwd[ssh_client_user][4] }}"
+
+- name: Add an entry for each server
+  ansible.builtin.blockinfile:
+    path: "{{ ssh_home }}/.ssh/config"
+    create: true
+    owner: "{{ ssh_client_user }}"
+    mode: "0600"
+    marker: "# {mark} infraflow"
+    insertbefore: BOF
+    block: |
+      {% for server in groups['servers'] | default([]) %}
+      Host {{ server }}
+          HostName {{ server }}
+          User {{ hostvars[server].ansible_user | default(ssh_client_user) }}
+          ServerAliveInterval 30
+      {% if ssh_kex_algorithms %}
+          KexAlgorithms {{ ssh_kex_algorithms | join(',') }}
+      {% endif %}
+      {% endfor %}
+  vars:
+    ssh_home: "{{ ansible_facts.getent_passwd[ssh_client_user][4] }}"

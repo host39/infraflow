@@ -118,12 +118,16 @@ STYLE = """
 # Parts that run directly on the host, not in a container, keyed by the
 # service (platform or application) that installs them.
 HOST_PARTS = [
-    ("system", "nftables Firewall", "shield"),
+    ("firewall", "nftables Firewall", "shield"),
     ("system", "Security Updates", "refresh"),
+    ("ssh", "SSH, Keys Only", "lock"),
     ("tailscale", "Tailscale", "tailscale"),
     ("docker", "Docker Engine", "docker"),
     ("lego", "Daily Renewal Timer", "clock"),
 ]
+
+# What a client's card names, from its platform services.
+CLIENT_PARTS = {"desktop": "KDE Plasma"}
 
 # Product logos from Simple Icons (docs/LOGOS.md), drawn in each brand's color.
 LOGOS = {path.stem: re.search(r' d="([^"]+)"', path.read_text()).group(1)
@@ -360,7 +364,8 @@ def main() -> None:
         body.append(icon("laptop", CLIENT_X + 14, cy + 19, 22))
         body.append(text(CLIENT_X + 48, cy + 27, name, "name", CLIENT_W - 60))
         platform = (machines[name].get("services") or {}).get("platform") or []
-        body.append(text(CLIENT_X + 48, cy + 45, "Client · " + ", ".join(p.title() for p in platform), "meta", CLIENT_W - 60, size=12))
+        shown = [label for part, label in CLIENT_PARTS.items() if part in platform]
+        body.append(text(CLIENT_X + 48, cy + 45, " · ".join(["Client"] + shown), "meta", CLIENT_W - 60, size=12))
         client_points.append(cy + CLIENT_H // 2)
         cy += CLIENT_H + CLIENT_GAP
     clients_bottom = cy - CLIENT_GAP
@@ -384,13 +389,13 @@ def main() -> None:
 
     # Outbound: each outside service, and which kinds of machine reach it
     # (what the code does: lego, Docker, apt and tailscaled on servers; name
-    # lookups and the Tailscale app on clients).
+    # lookups, the Tailscale app and apt on clients).
     outside = [
         ("Let's Encrypt", "Certificate Authority", "lock", "Get Certificate", None),
         ("DNS Provider", "Wildcard A, Challenge TXT", "dns", "Challenge TXT", "Name Lookups"),
         ("Tailscale", "Coordination Server", "tailscale", "Tailnet Login", "Tailnet Login"),
         ("Image Registries", "Pinned Container Images", "docker", "Pull Images", None),
-        ("Package Repositories", "Debian, Docker, Tailscale", "globe", "apt Updates", None),
+        ("Package Repositories", "Debian and Vendor Repositories", "globe", "apt Updates", "apt Updates"),
     ]
     oy = region_top + 56
     server_points, client_points_out = [], []

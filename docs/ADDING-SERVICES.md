@@ -57,7 +57,7 @@ lab. Keep `{{ }}` inside quoted strings so the file stays valid YAML.
 ```yaml
 # labs/server-1/lab.yml
 services:
-  platform: [system, tailscale, docker]
+  platform: [system, ssh, firewall, tailscale, docker]
   applications: [lego, nginx, nextcloud, example-app]
 ```
 
@@ -74,10 +74,10 @@ connection:                  # how the deployer reaches it
   host: 192.0.2.11
   user: admin
 services:
-  platform: [system, tailscale, docker]
+  platform: [system, ssh, firewall, tailscale, docker]
   applications: [lego, nginx]
 settings:                    # any service default or shared setting, for this machine only
-  system_firewall_ssh_from: any
+  firewall_ssh_from: any
 ```
 
 `make deploy` builds every server; `make deploy LAB=<name>` builds one.
@@ -92,12 +92,17 @@ an Ansible role in `services/platform/<name>/` (`tasks/`, `defaults/`,
 
 | Service | Does |
 | --- | --- |
-| `system` | Base packages, automatic security updates, nftables firewall |
+| `system` | Hostname, time zone, locale, clock sync, microcode, common tools, automatic security updates |
+| `ssh` | Servers: keys only, no root, allowed users; clients: an SSH entry per server |
+| `firewall` | nftables, inbound only on the tailnet (servers) or only what was asked for (clients) |
 | `tailscale` | Joins the tailnet; its address becomes the listen address of everything else |
 | `docker` | Docker Engine and Compose; also deploys each application |
+| `desktop` | Clients: KDE Plasma and common apps, each on or off |
 
 Each service's settings are in its `defaults/main.yml`, named after the
-service (`system_*`, `tailscale_*`, `docker_*`). Override them in
+service (`system_*`, `ssh_*`, `firewall_*`, `docker_*`, `desktop_*`).
+[Machine setup](MACHINE-SETUP.md) lists them for `system`, `ssh`, `firewall`
+and `desktop`. Override them in
 `labs/common/settings.yml` or in a lab's `settings:`.
 
 ## Applications That Serve the Others

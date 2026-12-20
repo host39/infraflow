@@ -1,0 +1,8 @@
+---
+- name: Harden the SSH server
+  ansible.builtin.include_tasks: server.yml
+  when: "'servers' in group_names"
+
+- name: Set up the SSH client
+  ansible.builtin.include_tasks: client.yml
+  when: "'clients' in group_names"

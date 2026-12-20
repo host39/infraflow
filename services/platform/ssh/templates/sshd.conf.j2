@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+# Read before the rest of sshd_config, so these values win.
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PermitEmptyPasswords no
+X11Forwarding no
+MaxAuthTries 3
+LoginGraceTime 30
+{% if ssh_allow_users | select | list %}
+AllowUsers {{ ssh_allow_users | select | join(' ') }}
+{% endif %}
+{% if ssh_kex_algorithms %}
+KexAlgorithms {{ ssh_kex_algorithms | join(',') }}
+{% endif %}

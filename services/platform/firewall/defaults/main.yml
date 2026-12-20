@@ -1,0 +1,18 @@
+---
+# nftables, inbound only. A server answers on the tailnet (plus Tailscale's
+# own UDP port); a client answers nothing that it did not ask for.
+# SSH to a server from every interface (any) or only from the tailnet
+# (tailnet). Keep "any" until the first deploy has joined Tailscale, then
+# switch to "tailnet".
+firewall_ssh_from: any
+# Interfaces that face the LAN or the internet. Packets arriving there for a
+# tailnet address are dropped, so published ports answer only over Tailscale.
+firewall_lan_interfaces: ["en*", "eth*", "wl*"]
+# Extra inbound ports on the local network, for example KDE Connect's
+# 1714-1764 (added by itself when the desktop has kdeconnect on).
+# Each entry: {proto: tcp|udp, port: "1714-1764"}.
+firewall_lan_ports: []
+# KDE Connect's ports, opened on clients whose desktop has kdeconnect on.
+firewall_kdeconnect_ports:
+  - {proto: tcp, port: "1714-1764"}
+  - {proto: udp, port: "1714-1764"}

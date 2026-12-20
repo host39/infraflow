@@ -1,7 +1,30 @@
 ---
-# laptop-1: the example client. It runs the Tailscale app and opens the lab's
-# services in a browser. The playbook does not configure clients yet.
+# laptop-1: the example client, a KDE laptop. It joins the tailnet, gets an
+# SSH entry for each server and opens the lab's services in a browser.
 kind: client
+# The laptop is the deployer, so the deploy runs on it directly. user is the
+# person's account: it gets the SSH entries and the VSCodium extensions.
+connection:
+  host: localhost
+  user: admin
 services:
-  platform: [tailscale]
+  platform: [system, ssh, firewall, tailscale, desktop]
   applications: []
+settings:
+  ansible_connection: local
+  system_timezone: Etc/UTC
+  # Every app, on or off (docs/MACHINE-SETUP.md). List them all: a lab's
+  # settings replace the default list as a whole.
+  desktop_apps:
+    firefox: true
+    chromium: false
+    thunderbird: false
+    libreoffice: true
+    vlc: true
+    keepassxc: true
+    kdeconnect: true
+    vscodium: true
+    flatpak: true
+    dev_tools: true
+  desktop_vscodium_extensions:
+    - editorconfig.editorconfig
