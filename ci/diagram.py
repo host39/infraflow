@@ -9,7 +9,8 @@ downwards as machines and services are added and nothing ever overlaps:
 - left: the tailnet's client devices, joined by one bus to every server;
 - middle: one card per server with its entry point, its certificate client
   and its application cards in three columns, one row per container;
-- right: what the servers reach outbound.
+- right: what the machines reach on the internet, with one arrow from each
+  kind of machine that really talks to it.
 
 The SVG carries its own light and dark colors (prefers-color-scheme), uses
 system fonts, and shortens long names with an ellipsis and a tooltip.
@@ -29,14 +30,16 @@ REPO = Path(__file__).resolve().parent.parent
 JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
 
 # Canvas and grid, in pixels.
-WIDTH = 1480
+WIDTH = 1560
 MARGIN = 32
 HEADER = 112
 CLIENT_X, CLIENT_W, CLIENT_H, CLIENT_GAP = 56, 236, 60, 14
 BUS_X = 320
 SERVER_X, SERVER_W = 352, 760
-OUT_BUS_X = SERVER_X + SERVER_W + 36
-OUT_X = OUT_BUS_X + 20
+# Two outbound buses right of the tailnet: servers' and clients'.
+OUT_BUS_X = SERVER_X + SERVER_W + 34
+CLIENT_BUS_X = OUT_BUS_X + 14
+OUT_X = CLIENT_BUS_X + 110
 OUT_W, OUT_H, OUT_GAP = WIDTH - MARGIN - OUT_X, 60, 16
 PAD = 20
 COLUMNS = 3
@@ -67,8 +70,11 @@ STYLE = """
 .mono{fill:#475569;font:500 11.5px var(--mono)}
 .section{fill:#64748b;font:700 12px var(--sans)}
 .badge{fill:#ffffff;stroke:#cbd5e1}
-.boxed{fill:#eef6ff;fill-opacity:.55;stroke:#60a5fa;stroke-width:1.3;stroke-dasharray:7 4}
-.box-label{fill:#1d4ed8;font:700 12px var(--sans)}
+.boxed{fill:#e0efff;stroke:#3b82f6;stroke-width:1.5;stroke-dasharray:7 4}
+.box-label{fill:#1d4ed8;font:700 15px var(--sans)}
+.hostbox{fill:#f1f5e9;stroke:#a3b18a;stroke-width:1.3}
+.host-label{fill:#4d5b2f;font:700 15px var(--sans)}
+.out-client{fill:none;stroke:#9333ea;stroke-width:1.6;stroke-dasharray:2 4}.arrow-client{fill:#9333ea}
 .badge-text{fill:#334155;font:600 11px var(--sans)}
 .rule{stroke:#e2e8f0;stroke-width:1}
 .icon{fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -77,6 +83,7 @@ STYLE = """
 .route{fill:none;stroke:#0284c7;stroke-width:1.5;stroke-dasharray:2 4}
 .link-label{fill:#0369a1;font:600 11px var(--sans)}
 .out-label{fill:#b45309;font:600 11px var(--sans)}
+.client-label{fill:#7e22ce;font:600 11px var(--sans)}
 .pill{fill:#ffffff}
 .logo-tailscale{fill:#242424}.logo-docker{fill:#1d63ed}.logo-nginx{fill:#009639}.logo-nextcloud{fill:#0082c9}.logo-postgresql{fill:#4169e1}
 .app{fill:#2563eb}.database{fill:#7c3aed}.cache{fill:#db2777}.worker{fill:#059669}
@@ -95,11 +102,13 @@ STYLE = """
 .meta,.section{fill:#8b949e}
 .mono{fill:#a5b1c2}
 .badge{fill:#161b22;stroke:#30363d}
-.boxed{fill:#0c1a2e;fill-opacity:.6;stroke:#3b82f6}.box-label{fill:#93c5fd}.badge-text{fill:#c9d1d9}
+.boxed{fill:#0c1a2e;stroke:#3b82f6}.box-label{fill:#93c5fd}
+.hostbox{fill:#161b12;stroke:#5b6b3a}.host-label{fill:#c5d89a}
+.out-client{stroke:#c084fc}.arrow-client{fill:#c084fc}.badge-text{fill:#c9d1d9}
 .rule{stroke:#30363d}
 .icon{stroke:#c9d1d9}
 .link,.route{stroke:#38bdf8}.arrow-link{fill:#38bdf8}.link-label{fill:#7dd3fc}
-.out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}
+.out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}.client-label{fill:#d8b4fe}
 .pill{fill:#0d1117}
 .logo-tailscale{fill:#f1f5f9}.logo-docker{fill:#4c8dff}.logo-nginx{fill:#22c55e}.logo-nextcloud{fill:#38a8f0}.logo-postgresql{fill:#7b9ff0}
 .app{fill:#60a5fa}.database{fill:#a78bfa}.cache{fill:#f472b6}.worker{fill:#34d399}
@@ -249,8 +258,10 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
     y += head_h + 16
 
     # What runs directly on the host, outside any container.
-    body.append(text(SERVER_X + PAD, y + 4, "On the Host", "section"))
-    y += 14
+    host_top = y - 6
+    host = len(body)
+    body.append(text(SERVER_X + PAD, y + 12, "Host (Plain Linux)", "host-label"))
+    y += 24
     bx = SERVER_X + PAD
     for service, label, icon_name in HOST_PARTS:
         if service not in platform:
@@ -261,14 +272,16 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
         markup, _ = badge(bx, y, label, icon_name)
         body.append(markup)
         bx += width + 8
-    y += 24 + 22
+    y += 24 + 14
+    body.insert(host, rect(SERVER_X + 10, host_top, SERVER_W - 20, y - host_top, "hostbox", 12))
+    y += 14
 
-    # Everything below runs in Docker containers.
+    # Everything below runs in Docker containers, and nothing else does.
     box_top = y
-    y += 44
+    y += 48
     box = len(body)
-    body.append(icon("docker", SERVER_X + PAD, box_top + 9, 15))
-    body.append(text(SERVER_X + PAD + 22, box_top + 21, "In Docker Containers", "box-label"))
+    body.append(icon("docker", SERVER_X + PAD, box_top + 11, 20))
+    body.append(text(SERVER_X + PAD + 28, box_top + 27, "Docker (Containers Only)", "box-label"))
     body.append(text(SERVER_X + PAD, y + 4, "Edge", "section"))
     y += 14
     half = (SERVER_W - 2 * PAD - GAP) // 2
@@ -281,7 +294,7 @@ def draw_server(name: str, platform: list[str], services: list[Service], domain:
     body.append(icon("lock", lego_x + 14, y + 20, 22))
     body.append(text(lego_x + 48, y + 28, "Certificates (lego)", "name", half - 60))
     body.append(text(lego_x + 48, y + 47, f"*.{domain}, Run Daily by the Host", "meta", half - 60, size=12))
-    anchors = {"nginx": (nginx_x, y + EDGE_H // 2), "lego": (lego_x + half, y + EDGE_H // 2)}
+    anchors = {"nginx": (nginx_x, y + EDGE_H // 2), "out": (SERVER_X + SERVER_W, top + 30)}
     route_top = y + EDGE_H
     y += EDGE_H + 30
 
@@ -337,6 +350,7 @@ def main() -> None:
 
     # Clients, joined by one bus to every server's entry point.
     cy = region_top + 56
+    client_top = cy
     client_points = []
     for name in clients:
         body.append(rect(CLIENT_X, cy, CLIENT_W, CLIENT_H, "card", 12))
@@ -365,54 +379,72 @@ def main() -> None:
               text(MARGIN + 150, region_top + 28, "The Only Way In: Every Listener Is on a Tailnet Address",
                    "region-note", 600, size=12)]
 
-    # Outbound: what each server reaches on the internet.
+    # Outbound: each outside service, and which kinds of machine reach it
+    # (what the code does: lego, Docker, apt and tailscaled on servers; name
+    # lookups and the Tailscale app on clients).
     outside = [
-        ("Let's Encrypt", "Certificate Authority (ACME)", "lock"),
-        ("DNS Provider", "Wildcard A, Challenge TXT", "dns"),
-        ("Tailscale", "Coordination Server", "tailscale"),
-        ("Image Registries", "Pinned Images, Pulled on Deploy", "globe"),
+        ("Let's Encrypt", "Certificate Authority", "lock", "Get Certificate", None),
+        ("DNS Provider", "Wildcard A, Challenge TXT", "dns", "Challenge TXT", "Name Lookups"),
+        ("Tailscale", "Coordination Server", "tailscale", "Tailnet Login", "Tailnet Login"),
+        ("Image Registries", "Pinned Container Images", "docker", "Pull Images", None),
+        ("Package Repositories", "Debian, Docker, Tailscale", "globe", "apt Updates", None),
     ]
     oy = region_top + 56
-    out_points = []
+    server_points, client_points_out = [], []
     body.append(text(OUT_X, region_top + 28, "Internet · Outbound Only", "section"))
-    for title, note, icon_name in outside:
+    outbound = []
+    for title, note, icon_name, from_server, from_client in outside:
         body.append(rect(OUT_X, oy, OUT_W, OUT_H, "outside", 10))
         body.append(icon(icon_name, OUT_X + 14, oy + 19, 22))
         body.append(text(OUT_X + 48, oy + 26, title, "name", OUT_W - 60))
         body.append(text(OUT_X + 48, oy + 44, note, "meta", OUT_W - 60, size=12))
-        out_points.append(oy + OUT_H // 2)
+        both = from_server and from_client and client_points
+        if from_server and server_anchors:
+            py = oy + (OUT_H // 2 - 7 if both else OUT_H // 2)
+            server_points.append(py)
+            outbound.append(path([(OUT_BUS_X, py), (OUT_X - 2, py)], "out", "arrow-out"))
+            outbound.append(text(CLIENT_BUS_X + 8, py - 5, from_server, "out-label"))
+        if from_client and client_points:
+            py = oy + (OUT_H // 2 + 15 if both else OUT_H // 2)
+            client_points_out.append(py)
+            outbound.append(path([(CLIENT_BUS_X, py), (OUT_X - 2, py)], "out-client", "arrow-client"))
+            outbound.append(text(CLIENT_BUS_X + 8, py - 5, from_client, "client-label"))
         oy += OUT_H + OUT_GAP
-    outbound = []
-    if server_anchors:
-        ys = out_points + [a["lego"][1] for a in server_anchors]
-        outbound.append(path([(OUT_BUS_X, min(ys)), (OUT_BUS_X, max(ys))], "out"))
+    if server_anchors and server_points:
         for anchors in server_anchors:
-            lx, ly = anchors["lego"]
-            outbound.append(path([(lx, ly), (OUT_BUS_X, ly)], "out"))
-        for point in out_points:
-            outbound.append(path([(OUT_BUS_X, point), (OUT_X - 2, point)], "out", "arrow-out"))
+            sx, sy = anchors["out"]
+            outbound.append(path([(sx, sy), (OUT_BUS_X, sy)], "out"))
+        ys = server_points + [a["out"][1] for a in server_anchors]
+        outbound.append(path([(OUT_BUS_X, min(ys)), (OUT_BUS_X, max(ys))], "out"))
+    if client_points and client_points_out:
+        # Clients reach the internet over a lane above the servers.
+        lane = region_top + 42
+        outbound.append(path([(CLIENT_X + CLIENT_W // 2, client_top), (CLIENT_X + CLIENT_W // 2, lane),
+                              (CLIENT_BUS_X, lane), (CLIENT_BUS_X, max(client_points_out))], "out-client"))
 
-    # Legend.
+    # Legend, in two rows: lines, then areas and container roles.
     ly = max(region_bottom, oy) + 36
     legend = [f'<line x1="{MARGIN}" y1="{ly - 18}" x2="{WIDTH - MARGIN}" y2="{ly - 18}" class="rule"/>']
     lx = MARGIN
-    legend.append(path([(lx, ly), (lx + 34, ly)], "link", "arrow-link"))
-    legend.append(text(lx + 44, ly + 4, "Tailnet Traffic", "meta", size=12))
-    lx += 150
-    legend.append(path([(lx, ly), (lx + 34, ly)], "out", "arrow-out"))
-    legend.append(text(lx + 44, ly + 4, "Outbound From Servers", "meta", size=12))
-    lx += 190
-    legend.append(path([(lx, ly), (lx + 34, ly)], "route"))
-    legend.append(text(lx + 44, ly + 4, "nginx Routes Each Name to Its Application", "meta", size=12))
-    lx += 300
-    legend.append(rect(lx, ly - 8, 34, 16, "boxed", 5))
-    legend.append(text(lx + 44, ly + 4, "Runs in Docker", "meta", size=12))
-    lx += 160
+    for cls, marker, label in (("link", "arrow-link", "Tailnet Traffic (HTTPS)"),
+                               ("out", "arrow-out", "Outbound From Servers"),
+                               ("out-client", "arrow-client", "Outbound From Clients"),
+                               ("route", None, "nginx Routes Each Name to Its Application")):
+        legend.append(path([(lx, ly), (lx + 34, ly)], cls, marker))
+        legend.append(text(lx + 44, ly + 4, label, "meta", size=12))
+        lx += 44 + int(len(label) * 12 * 0.55) + 36
+    legend.append(text(WIDTH - MARGIN, ly + 4, "Generated by make diagram", "meta", size=12, anchor="end"))
+    ly += 28
+    lx = MARGIN
+    for cls, label in (("hostbox", "Host (Plain Linux)"), ("boxed", "Docker (Containers Only)")):
+        legend.append(rect(lx, ly - 8, 34, 16, cls, 5))
+        legend.append(text(lx + 44, ly + 4, label, "meta", size=12))
+        lx += 44 + int(len(label) * 12 * 0.55) + 36
     for kind in ("app", "database", "cache", "worker"):
         legend.append(f'<circle cx="{lx + 5}" cy="{ly}" r="4.5" class="{kind}"/>')
-        legend.append(text(lx + 16, ly + 4, kind.title(), "meta", size=12))
-        lx += 92
-    legend.append(text(WIDTH - MARGIN, ly + 4, "Generated by make diagram", "meta", size=12, anchor="end"))
+        label = f"{kind.title()} Container"
+        legend.append(text(lx + 16, ly + 4, label, "meta", size=12))
+        lx += 16 + int(len(label) * 12 * 0.55) + 30
     height = ly + 28
 
     machines = f"{len(servers)} server{'s' * (len(servers) != 1)}, {len(clients)} client{'s' * (len(clients) != 1)}"
@@ -432,6 +464,8 @@ def main() -> None:
         '<path d="M0 0L10 5L0 10z" class="arrow-link"/></marker>',
         '<marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
         '<path d="M0 0L10 5L0 10z" class="arrow-out"/></marker>',
+        '<marker id="arrow-client" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">'
+        '<path d="M0 0L10 5L0 10z" class="arrow-client"/></marker>',
         "</defs>",
         rect(0, 0, WIDTH, height, "bg", 0),
         *header, *region, *links, *outbound, *body, *legend,
