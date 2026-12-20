@@ -1,106 +1,127 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 812" width="1480" height="812" role="img" aria-labelledby="t">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 860" width="1560" height="860" role="img" aria-labelledby="t">
 <title id="t">infraflow infrastructure for lab.example.com</title>
-<style>:root{--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}.bg{fill:#ffffff}.title{fill:#0f172a;font:700 28px var(--sans)}.sub{fill:#475569;font:500 14px var(--sans)}.region{fill:#f0f9ff;stroke:#7dd3fc;stroke-width:1.5;stroke-dasharray:6 5}.region-label{fill:#0369a1;font:700 13px var(--sans)}.region-note{fill:#0369a1;font:500 12px var(--sans)}.card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}.server{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5}.server-head{fill:#e2e8f0}.edge{fill:#ffffff;stroke:#38bdf8;stroke-width:1.5}.outside{fill:#fffbeb;stroke:#f59e0b;stroke-width:1.2;stroke-dasharray:4 3}.name{fill:#0f172a;font:650 14px var(--sans)}.big{fill:#0f172a;font:700 17px var(--sans)}.meta{fill:#64748b;font:500 12px var(--sans)}.mono{fill:#475569;font:500 11.5px var(--mono)}.section{fill:#64748b;font:700 12px var(--sans)}.badge{fill:#ffffff;stroke:#cbd5e1}.boxed{fill:#eef6ff;fill-opacity:.55;stroke:#60a5fa;stroke-width:1.3;stroke-dasharray:7 4}.box-label{fill:#1d4ed8;font:700 12px var(--sans)}.badge-text{fill:#334155;font:600 11px var(--sans)}.rule{stroke:#e2e8f0;stroke-width:1}.icon{fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.link{fill:none;stroke:#0284c7;stroke-width:2}.out{fill:none;stroke:#d97706;stroke-width:1.6;stroke-dasharray:5 4}.route{fill:none;stroke:#0284c7;stroke-width:1.5;stroke-dasharray:2 4}.link-label{fill:#0369a1;font:600 11px var(--sans)}.out-label{fill:#b45309;font:600 11px var(--sans)}.pill{fill:#ffffff}.logo-tailscale{fill:#242424}.logo-docker{fill:#1d63ed}.logo-nginx{fill:#009639}.logo-nextcloud{fill:#0082c9}.logo-postgresql{fill:#4169e1}.app{fill:#2563eb}.database{fill:#7c3aed}.cache{fill:#db2777}.worker{fill:#059669}.arrow-link{fill:#0284c7}.arrow-out{fill:#d97706}@media (prefers-color-scheme:dark){.bg{fill:#0d1117}.title{fill:#f1f5f9}.sub{fill:#94a3b8}.region{fill:#0b1d2b;stroke:#0e7490}.region-label,.region-note{fill:#67e8f9}.card{fill:#161b22;stroke:#30363d}.server{fill:#0f141a;stroke:#3d4652}.server-head{fill:#1c232c}.edge{fill:#161b22;stroke:#0ea5e9}.outside{fill:#1f1a0e;stroke:#b45309}.name,.big{fill:#e6edf3}.meta,.section{fill:#8b949e}.mono{fill:#a5b1c2}.badge{fill:#161b22;stroke:#30363d}.boxed{fill:#0c1a2e;fill-opacity:.6;stroke:#3b82f6}.box-label{fill:#93c5fd}.badge-text{fill:#c9d1d9}.rule{stroke:#30363d}.icon{stroke:#c9d1d9}.link,.route{stroke:#38bdf8}.arrow-link{fill:#38bdf8}.link-label{fill:#7dd3fc}.out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}.pill{fill:#0d1117}.logo-tailscale{fill:#f1f5f9}.logo-docker{fill:#4c8dff}.logo-nginx{fill:#22c55e}.logo-nextcloud{fill:#38a8f0}.logo-postgresql{fill:#7b9ff0}.app{fill:#60a5fa}.database{fill:#a78bfa}.cache{fill:#f472b6}.worker{fill:#34d399}}</style>
+<style>:root{--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}.bg{fill:#ffffff}.title{fill:#0f172a;font:700 28px var(--sans)}.sub{fill:#475569;font:500 14px var(--sans)}.region{fill:#f0f9ff;stroke:#7dd3fc;stroke-width:1.5;stroke-dasharray:6 5}.region-label{fill:#0369a1;font:700 13px var(--sans)}.region-note{fill:#0369a1;font:500 12px var(--sans)}.card{fill:#ffffff;stroke:#cbd5e1;stroke-width:1}.server{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.5}.server-head{fill:#e2e8f0}.edge{fill:#ffffff;stroke:#38bdf8;stroke-width:1.5}.outside{fill:#fffbeb;stroke:#f59e0b;stroke-width:1.2;stroke-dasharray:4 3}.name{fill:#0f172a;font:650 14px var(--sans)}.big{fill:#0f172a;font:700 17px var(--sans)}.meta{fill:#64748b;font:500 12px var(--sans)}.mono{fill:#475569;font:500 11.5px var(--mono)}.section{fill:#64748b;font:700 12px var(--sans)}.badge{fill:#ffffff;stroke:#cbd5e1}.boxed{fill:#e0efff;stroke:#3b82f6;stroke-width:1.5;stroke-dasharray:7 4}.box-label{fill:#1d4ed8;font:700 15px var(--sans)}.hostbox{fill:#f1f5e9;stroke:#a3b18a;stroke-width:1.3}.host-label{fill:#4d5b2f;font:700 15px var(--sans)}.out-client{fill:none;stroke:#9333ea;stroke-width:1.6;stroke-dasharray:2 4}.arrow-client{fill:#9333ea}.badge-text{fill:#334155;font:600 11px var(--sans)}.rule{stroke:#e2e8f0;stroke-width:1}.icon{fill:none;stroke:#334155;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.link{fill:none;stroke:#0284c7;stroke-width:2}.out{fill:none;stroke:#d97706;stroke-width:1.6;stroke-dasharray:5 4}.route{fill:none;stroke:#0284c7;stroke-width:1.5;stroke-dasharray:2 4}.link-label{fill:#0369a1;font:600 11px var(--sans)}.out-label{fill:#b45309;font:600 11px var(--sans)}.client-label{fill:#7e22ce;font:600 11px var(--sans)}.pill{fill:#ffffff}.logo-tailscale{fill:#242424}.logo-docker{fill:#1d63ed}.logo-nginx{fill:#009639}.logo-nextcloud{fill:#0082c9}.logo-postgresql{fill:#4169e1}.app{fill:#2563eb}.database{fill:#7c3aed}.cache{fill:#db2777}.worker{fill:#059669}.arrow-link{fill:#0284c7}.arrow-out{fill:#d97706}@media (prefers-color-scheme:dark){.bg{fill:#0d1117}.title{fill:#f1f5f9}.sub{fill:#94a3b8}.region{fill:#0b1d2b;stroke:#0e7490}.region-label,.region-note{fill:#67e8f9}.card{fill:#161b22;stroke:#30363d}.server{fill:#0f141a;stroke:#3d4652}.server-head{fill:#1c232c}.edge{fill:#161b22;stroke:#0ea5e9}.outside{fill:#1f1a0e;stroke:#b45309}.name,.big{fill:#e6edf3}.meta,.section{fill:#8b949e}.mono{fill:#a5b1c2}.badge{fill:#161b22;stroke:#30363d}.boxed{fill:#0c1a2e;stroke:#3b82f6}.box-label{fill:#93c5fd}.hostbox{fill:#161b12;stroke:#5b6b3a}.host-label{fill:#c5d89a}.out-client{stroke:#c084fc}.arrow-client{fill:#c084fc}.badge-text{fill:#c9d1d9}.rule{stroke:#30363d}.icon{stroke:#c9d1d9}.link,.route{stroke:#38bdf8}.arrow-link{fill:#38bdf8}.link-label{fill:#7dd3fc}.out{stroke:#f59e0b}.arrow-out{fill:#f59e0b}.out-label{fill:#fbbf24}.client-label{fill:#d8b4fe}.pill{fill:#0d1117}.logo-tailscale{fill:#f1f5f9}.logo-docker{fill:#4c8dff}.logo-nginx{fill:#22c55e}.logo-nextcloud{fill:#38a8f0}.logo-postgresql{fill:#7b9ff0}.app{fill:#60a5fa}.database{fill:#a78bfa}.cache{fill:#f472b6}.worker{fill:#34d399}}</style>
 <defs>
 <marker id="arrow-link" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow-link"/></marker>
 <marker id="arrow-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow-out"/></marker>
+<marker id="arrow-client" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="arrow-client"/></marker>
 </defs>
-<rect x="0" y="0" width="1480" height="812" rx="0" class="bg"/>
+<rect x="0" y="0" width="1560" height="860" rx="0" class="bg"/>
 <text x="32" y="52" class="title" text-anchor="start">infraflow</text>
 <text x="32" y="80" class="sub" text-anchor="start">lab.example.com · 1 server, 1 client · 1 application</text>
-<rect x="32" y="112" width="1096" height="636" rx="18" class="region"/>
+<rect x="32" y="112" width="1096" height="656" rx="18" class="region"/>
 <text x="52" y="140" class="region-label" text-anchor="start">Tailscale Tailnet</text>
 <text x="182" y="140" class="region-note" text-anchor="start">The Only Way In: Every Listener Is on a Tailnet Address</text>
 <path d="M292 198 L320 198" class="link"/>
-<path d="M320 198 L320 394" class="link"/>
-<path d="M320 394 L370 394" class="link" marker-end="url(#arrow-link)"/>
+<path d="M320 198 L320 414" class="link"/>
+<path d="M320 414 L370 414" class="link" marker-end="url(#arrow-link)"/>
 <text x="298" y="190" class="link-label" text-anchor="start">HTTPS</text>
-<path d="M1148 198 L1148 426" class="out"/>
-<path d="M1092 394 L1148 394" class="out"/>
-<path d="M1148 198 L1166 198" class="out" marker-end="url(#arrow-out)"/>
-<path d="M1148 274 L1166 274" class="out" marker-end="url(#arrow-out)"/>
-<path d="M1148 350 L1166 350" class="out" marker-end="url(#arrow-out)"/>
-<path d="M1148 426 L1166 426" class="out" marker-end="url(#arrow-out)"/>
-<rect x="352" y="168" width="760" height="552" rx="14" class="server"/>
+<path d="M1146 198 L1268 198" class="out" marker-end="url(#arrow-out)"/>
+<text x="1168" y="193" class="out-label" text-anchor="start">Get Certificate</text>
+<path d="M1146 267 L1268 267" class="out" marker-end="url(#arrow-out)"/>
+<text x="1168" y="262" class="out-label" text-anchor="start">Challenge TXT</text>
+<path d="M1160 289 L1268 289" class="out-client" marker-end="url(#arrow-client)"/>
+<text x="1168" y="284" class="client-label" text-anchor="start">Name Lookups</text>
+<path d="M1146 343 L1268 343" class="out" marker-end="url(#arrow-out)"/>
+<text x="1168" y="338" class="out-label" text-anchor="start">Tailnet Login</text>
+<path d="M1160 365 L1268 365" class="out-client" marker-end="url(#arrow-client)"/>
+<text x="1168" y="360" class="client-label" text-anchor="start">Tailnet Login</text>
+<path d="M1146 426 L1268 426" class="out" marker-end="url(#arrow-out)"/>
+<text x="1168" y="421" class="out-label" text-anchor="start">Pull Images</text>
+<path d="M1146 502 L1268 502" class="out" marker-end="url(#arrow-out)"/>
+<text x="1168" y="497" class="out-label" text-anchor="start">apt Updates</text>
+<path d="M1112 198 L1146 198" class="out"/>
+<path d="M1146 198 L1146 502" class="out"/>
+<path d="M174 168 L174 154 L1160 154 L1160 365" class="out-client"/>
+<rect x="352" y="168" width="760" height="572" rx="14" class="server"/>
 <path d="M352 228 V182 a14 14 0 0 1 14 -14 H1098 a14 14 0 0 1 14 14 V228 Z" class="server-head"/>
 <path transform="translate(372 187) scale(0.916667)" d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01" class="icon"/>
 <text x="406" y="195" class="big" text-anchor="start">server-1</text>
 <text x="406" y="213" class="meta" text-anchor="start">Server · Debian</text>
-<text x="372" y="248" class="section" text-anchor="start">On the Host</text>
-<rect x="372" y="258" width="142" height="24" rx="12" class="badge"/><path transform="translate(380 263) scale(0.583333)" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" class="icon"/><text x="398" y="274" class="badge-text" text-anchor="start">nftables Firewall</text>
-<rect x="522" y="258" width="136" height="24" rx="12" class="badge"/><path transform="translate(530 263) scale(0.583333)" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" class="icon"/><text x="548" y="274" class="badge-text" text-anchor="start">Security Updates</text>
-<rect x="666" y="258" width="91" height="24" rx="12" class="badge"/><path transform="translate(674 263) scale(0.583333)" d="M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" class="logo-tailscale"/><text x="692" y="274" class="badge-text" text-anchor="start">Tailscale</text>
-<rect x="765" y="258" width="116" height="24" rx="12" class="badge"/><path transform="translate(773 263) scale(0.583333)" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" class="logo-docker"/><text x="791" y="274" class="badge-text" text-anchor="start">Docker Engine</text>
-<rect x="889" y="258" width="155" height="24" rx="12" class="badge"/><path transform="translate(897 263) scale(0.583333)" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" class="icon"/><text x="915" y="274" class="badge-text" text-anchor="start">Daily Renewal Timer</text>
-<rect x="362" y="304" width="740" height="402" rx="12" class="boxed"/>
-<path transform="translate(372 313) scale(0.625)" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" class="logo-docker"/>
-<text x="394" y="325" class="box-label" text-anchor="start">In Docker Containers</text>
-<text x="372" y="352" class="section" text-anchor="start">Edge</text>
-<rect x="372" y="362" width="352" height="64" rx="10" class="edge"/>
-<path transform="translate(386 383) scale(0.916667)" d="M12 0L1.605 6v12L12 24l10.395-6V6L12 0zm6 16.59c0 .705-.646 1.29-1.529 1.29-.631 0-1.351-.255-1.801-.81l-6-7.141v6.66c0 .721-.57 1.29-1.274 1.29H7.32c-.721 0-1.29-.6-1.29-1.29V7.41c0-.705.63-1.29 1.5-1.29.646 0 1.38.255 1.83.81l5.97 7.141V7.41c0-.721.6-1.29 1.29-1.29h.075c.72 0 1.29.6 1.29 1.29v9.18H18z" class="logo-nginx"/>
-<text x="420" y="390" class="name" text-anchor="start">Entry Point (nginx)</text>
-<text x="420" y="409" class="meta" text-anchor="start">TLS 1.3, X25519MLKEM768, Routes by Name</text>
-<rect x="740" y="362" width="352" height="64" rx="10" class="edge"/>
-<path transform="translate(754 382) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
-<text x="788" y="390" class="name" text-anchor="start">Certificates (lego)</text>
-<text x="788" y="409" class="meta" text-anchor="start">*.lab.example.com, Run Daily by the Host</text>
-<text x="372" y="460" class="section" text-anchor="start">Applications · 1</text>
-<path d="M522 426 L522 464" class="route" marker-end="url(#arrow-link)"/>
-<text x="532" y="458" class="link-label" text-anchor="start">Routes Each Name to Its Application</text>
-<rect x="372" y="470" width="229" height="224" rx="10" class="card"/>
-<path transform="translate(386 483) scale(0.833333)" d="M12.018 6.537c-2.5 0-4.6 1.712-5.241 4.015-.56-1.232-1.793-2.105-3.225-2.105A3.569 3.569 0 0 0 0 12a3.569 3.569 0 0 0 3.552 3.553c1.432 0 2.664-.874 3.224-2.106.641 2.304 2.742 4.016 5.242 4.016 2.487 0 4.576-1.693 5.231-3.977.569 1.21 1.783 2.067 3.198 2.067A3.568 3.568 0 0 0 24 12a3.569 3.569 0 0 0-3.553-3.553c-1.416 0-2.63.858-3.199 2.067-.654-2.284-2.743-3.978-5.23-3.977zm0 2.085c1.878 0 3.378 1.5 3.378 3.378 0 1.878-1.5 3.378-3.378 3.378A3.362 3.362 0 0 1 8.641 12c0-1.878 1.5-3.378 3.377-3.378zm-8.466 1.91c.822 0 1.467.645 1.467 1.468s-.644 1.467-1.467 1.468A1.452 1.452 0 0 1 2.085 12c0-.823.644-1.467 1.467-1.467zm16.895 0c.823 0 1.468.645 1.468 1.468s-.645 1.468-1.468 1.468A1.452 1.452 0 0 1 18.98 12c0-.823.644-1.467 1.467-1.467z" class="logo-nextcloud"/>
-<text x="414" y="494" class="name" text-anchor="start">Nextcloud</text>
-<text x="414" y="512" class="meta" text-anchor="start">cloud.lab.example.com</text>
-<line x1="373" y1="522" x2="600" y2="522" class="rule"/>
-<circle cx="390" cy="539" r="4.5" class="app"><title>app</title></circle>
-<text x="402" y="543" class="badge-text" text-anchor="start">app</text>
-<text x="402" y="558" class="mono" text-anchor="start">nextcloud:35.0.4-apache</text>
-<circle cx="390" cy="579" r="4.5" class="worker"><title>worker</title></circle>
-<text x="402" y="583" class="badge-text" text-anchor="start">cron</text>
-<text x="402" y="598" class="mono" text-anchor="start">nextcloud:35.0.4-apache</text>
-<circle cx="390" cy="619" r="4.5" class="database"><title>database</title></circle>
-<text x="402" y="623" class="badge-text" text-anchor="start">db</text>
-<text x="402" y="638" class="mono" text-anchor="start">postgres:18.7-trixie</text>
-<circle cx="390" cy="659" r="4.5" class="cache"><title>cache</title></circle>
-<text x="402" y="663" class="badge-text" text-anchor="start">cache</text>
-<text x="402" y="678" class="mono" text-anchor="start">valkey:9.2.2-trixie</text>
+<rect x="362" y="238" width="740" height="68" rx="12" class="hostbox"/>
+<text x="372" y="256" class="host-label" text-anchor="start">Host (Plain Linux)</text>
+<rect x="372" y="268" width="142" height="24" rx="12" class="badge"/><path transform="translate(380 273) scale(0.583333)" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" class="icon"/><text x="398" y="284" class="badge-text" text-anchor="start">nftables Firewall</text>
+<rect x="522" y="268" width="136" height="24" rx="12" class="badge"/><path transform="translate(530 273) scale(0.583333)" d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" class="icon"/><text x="548" y="284" class="badge-text" text-anchor="start">Security Updates</text>
+<rect x="666" y="268" width="91" height="24" rx="12" class="badge"/><path transform="translate(674 273) scale(0.583333)" d="M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" class="logo-tailscale"/><text x="692" y="284" class="badge-text" text-anchor="start">Tailscale</text>
+<rect x="765" y="268" width="116" height="24" rx="12" class="badge"/><path transform="translate(773 273) scale(0.583333)" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" class="logo-docker"/><text x="791" y="284" class="badge-text" text-anchor="start">Docker Engine</text>
+<rect x="889" y="268" width="155" height="24" rx="12" class="badge"/><path transform="translate(897 273) scale(0.583333)" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2" class="icon"/><text x="915" y="284" class="badge-text" text-anchor="start">Daily Renewal Timer</text>
+<rect x="362" y="320" width="740" height="406" rx="12" class="boxed"/>
+<path transform="translate(372 331) scale(0.833333)" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" class="logo-docker"/>
+<text x="400" y="347" class="box-label" text-anchor="start">Docker (Containers Only)</text>
+<text x="372" y="372" class="section" text-anchor="start">Edge</text>
+<rect x="372" y="382" width="352" height="64" rx="10" class="edge"/>
+<path transform="translate(386 403) scale(0.916667)" d="M12 0L1.605 6v12L12 24l10.395-6V6L12 0zm6 16.59c0 .705-.646 1.29-1.529 1.29-.631 0-1.351-.255-1.801-.81l-6-7.141v6.66c0 .721-.57 1.29-1.274 1.29H7.32c-.721 0-1.29-.6-1.29-1.29V7.41c0-.705.63-1.29 1.5-1.29.646 0 1.38.255 1.83.81l5.97 7.141V7.41c0-.721.6-1.29 1.29-1.29h.075c.72 0 1.29.6 1.29 1.29v9.18H18z" class="logo-nginx"/>
+<text x="420" y="410" class="name" text-anchor="start">Entry Point (nginx)</text>
+<text x="420" y="429" class="meta" text-anchor="start">TLS 1.3, X25519MLKEM768, Routes by Name</text>
+<rect x="740" y="382" width="352" height="64" rx="10" class="edge"/>
+<path transform="translate(754 402) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
+<text x="788" y="410" class="name" text-anchor="start">Certificates (lego)</text>
+<text x="788" y="429" class="meta" text-anchor="start">*.lab.example.com, Run Daily by the Host</text>
+<text x="372" y="480" class="section" text-anchor="start">Applications · 1</text>
+<path d="M522 446 L522 484" class="route" marker-end="url(#arrow-link)"/>
+<text x="532" y="478" class="link-label" text-anchor="start">Routes Each Name to Its Application</text>
+<rect x="372" y="490" width="229" height="224" rx="10" class="card"/>
+<path transform="translate(386 503) scale(0.833333)" d="M12.018 6.537c-2.5 0-4.6 1.712-5.241 4.015-.56-1.232-1.793-2.105-3.225-2.105A3.569 3.569 0 0 0 0 12a3.569 3.569 0 0 0 3.552 3.553c1.432 0 2.664-.874 3.224-2.106.641 2.304 2.742 4.016 5.242 4.016 2.487 0 4.576-1.693 5.231-3.977.569 1.21 1.783 2.067 3.198 2.067A3.568 3.568 0 0 0 24 12a3.569 3.569 0 0 0-3.553-3.553c-1.416 0-2.63.858-3.199 2.067-.654-2.284-2.743-3.978-5.23-3.977zm0 2.085c1.878 0 3.378 1.5 3.378 3.378 0 1.878-1.5 3.378-3.378 3.378A3.362 3.362 0 0 1 8.641 12c0-1.878 1.5-3.378 3.377-3.378zm-8.466 1.91c.822 0 1.467.645 1.467 1.468s-.644 1.467-1.467 1.468A1.452 1.452 0 0 1 2.085 12c0-.823.644-1.467 1.467-1.467zm16.895 0c.823 0 1.468.645 1.468 1.468s-.645 1.468-1.468 1.468A1.452 1.452 0 0 1 18.98 12c0-.823.644-1.467 1.467-1.467z" class="logo-nextcloud"/>
+<text x="414" y="514" class="name" text-anchor="start">Nextcloud</text>
+<text x="414" y="532" class="meta" text-anchor="start">cloud.lab.example.com</text>
+<line x1="373" y1="542" x2="600" y2="542" class="rule"/>
+<circle cx="390" cy="559" r="4.5" class="app"><title>app</title></circle>
+<text x="402" y="563" class="badge-text" text-anchor="start">app</text>
+<text x="402" y="578" class="mono" text-anchor="start">nextcloud:35.0.4-apache</text>
+<circle cx="390" cy="599" r="4.5" class="worker"><title>worker</title></circle>
+<text x="402" y="603" class="badge-text" text-anchor="start">cron</text>
+<text x="402" y="618" class="mono" text-anchor="start">nextcloud:35.0.4-apache</text>
+<circle cx="390" cy="639" r="4.5" class="database"><title>database</title></circle>
+<text x="402" y="643" class="badge-text" text-anchor="start">db</text>
+<text x="402" y="658" class="mono" text-anchor="start">postgres:18.7-trixie</text>
+<circle cx="390" cy="679" r="4.5" class="cache"><title>cache</title></circle>
+<text x="402" y="683" class="badge-text" text-anchor="start">cache</text>
+<text x="402" y="698" class="mono" text-anchor="start">valkey:9.2.2-trixie</text>
 <rect x="56" y="168" width="236" height="60" rx="12" class="card"/>
 <path transform="translate(70 187) scale(0.916667)" d="M4 5h16v10H4zM2 19h20" class="icon"/>
 <text x="104" y="195" class="name" text-anchor="start">laptop-1</text>
 <text x="104" y="213" class="meta" text-anchor="start">Client · Tailscale</text>
-<text x="1168" y="140" class="section" text-anchor="start">Internet · Outbound Only</text>
-<rect x="1168" y="168" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 187) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
-<text x="1216" y="194" class="name" text-anchor="start">Let&#x27;s Encrypt</text>
-<text x="1216" y="212" class="meta" text-anchor="start">Certificate Authority (ACME)</text>
-<rect x="1168" y="244" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 263) scale(0.916667)" d="M4 6h16M4 12h16M4 18h10" class="icon"/>
-<text x="1216" y="270" class="name" text-anchor="start">DNS Provider</text>
-<text x="1216" y="288" class="meta" text-anchor="start">Wildcard A, Challenge TXT</text>
-<rect x="1168" y="320" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 339) scale(0.916667)" d="M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" class="logo-tailscale"/>
-<text x="1216" y="346" class="name" text-anchor="start">Tailscale</text>
-<text x="1216" y="364" class="meta" text-anchor="start">Coordination Server</text>
-<rect x="1168" y="396" width="280" height="60" rx="10" class="outside"/>
-<path transform="translate(1182 415) scale(0.916667)" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" class="icon"/>
-<text x="1216" y="422" class="name" text-anchor="start">Image Registries</text>
-<text x="1216" y="440" class="meta" text-anchor="start">Pinned Images, Pulled on Deploy</text>
-<line x1="32" y1="766" x2="1448" y2="766" class="rule"/>
-<path d="M32 784 L66 784" class="link" marker-end="url(#arrow-link)"/>
-<text x="76" y="788" class="meta" text-anchor="start">Tailnet Traffic</text>
-<path d="M182 784 L216 784" class="out" marker-end="url(#arrow-out)"/>
-<text x="226" y="788" class="meta" text-anchor="start">Outbound From Servers</text>
-<path d="M372 784 L406 784" class="route"/>
-<text x="416" y="788" class="meta" text-anchor="start">nginx Routes Each Name to Its Application</text>
-<rect x="672" y="776" width="34" height="16" rx="5" class="boxed"/>
-<text x="716" y="788" class="meta" text-anchor="start">Runs in Docker</text>
-<circle cx="837" cy="784" r="4.5" class="app"/>
-<text x="848" y="788" class="meta" text-anchor="start">App</text>
-<circle cx="929" cy="784" r="4.5" class="database"/>
-<text x="940" y="788" class="meta" text-anchor="start">Database</text>
-<circle cx="1021" cy="784" r="4.5" class="cache"/>
-<text x="1032" y="788" class="meta" text-anchor="start">Cache</text>
-<circle cx="1113" cy="784" r="4.5" class="worker"/>
-<text x="1124" y="788" class="meta" text-anchor="start">Worker</text>
-<text x="1448" y="788" class="meta" text-anchor="end">Generated by make diagram</text>
+<text x="1270" y="140" class="section" text-anchor="start">Internet · Outbound Only</text>
+<rect x="1270" y="168" width="258" height="60" rx="10" class="outside"/>
+<path transform="translate(1284 187) scale(0.916667)" d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2" class="icon"/>
+<text x="1318" y="194" class="name" text-anchor="start">Let&#x27;s Encrypt</text>
+<text x="1318" y="212" class="meta" text-anchor="start">Certificate Authority</text>
+<rect x="1270" y="244" width="258" height="60" rx="10" class="outside"/>
+<path transform="translate(1284 263) scale(0.916667)" d="M4 6h16M4 12h16M4 18h10" class="icon"/>
+<text x="1318" y="270" class="name" text-anchor="start">DNS Provider</text>
+<text x="1318" y="288" class="meta" text-anchor="start">Wildcard A, Challenge TXT</text>
+<rect x="1270" y="320" width="258" height="60" rx="10" class="outside"/>
+<path transform="translate(1284 339) scale(0.916667)" d="M24 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-9 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm0-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm6-6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm18 .5a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm0-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm9-9a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm-3 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 3a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 5.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" class="logo-tailscale"/>
+<text x="1318" y="346" class="name" text-anchor="start">Tailscale</text>
+<text x="1318" y="364" class="meta" text-anchor="start">Coordination Server</text>
+<rect x="1270" y="396" width="258" height="60" rx="10" class="outside"/>
+<path transform="translate(1284 415) scale(0.916667)" d="M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z" class="logo-docker"/>
+<text x="1318" y="422" class="name" text-anchor="start">Image Registries</text>
+<text x="1318" y="440" class="meta" text-anchor="start">Pinned Container Images</text>
+<rect x="1270" y="472" width="258" height="60" rx="10" class="outside"/>
+<path transform="translate(1284 491) scale(0.916667)" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" class="icon"/>
+<text x="1318" y="498" class="name" text-anchor="start">Package Repositories</text>
+<text x="1318" y="516" class="meta" text-anchor="start">Debian, Docker, Tailscale</text>
+<line x1="32" y1="786" x2="1528" y2="786" class="rule"/>
+<path d="M32 804 L66 804" class="link" marker-end="url(#arrow-link)"/>
+<text x="76" y="808" class="meta" text-anchor="start">Tailnet Traffic (HTTPS)</text>
+<path d="M263 804 L297 804" class="out" marker-end="url(#arrow-out)"/>
+<text x="307" y="808" class="meta" text-anchor="start">Outbound From Servers</text>
+<path d="M481 804 L515 804" class="out-client" marker-end="url(#arrow-client)"/>
+<text x="525" y="808" class="meta" text-anchor="start">Outbound From Clients</text>
+<path d="M699 804 L733 804" class="route"/>
+<text x="743" y="808" class="meta" text-anchor="start">nginx Routes Each Name to Its Application</text>
+<text x="1528" y="808" class="meta" text-anchor="end">Generated by make diagram</text>
+<rect x="32" y="824" width="34" height="16" rx="5" class="hostbox"/>
+<text x="76" y="836" class="meta" text-anchor="start">Host (Plain Linux)</text>
+<rect x="230" y="824" width="34" height="16" rx="5" class="boxed"/>
+<text x="274" y="836" class="meta" text-anchor="start">Docker (Containers Only)</text>
+<circle cx="473" cy="832" r="4.5" class="app"/>
+<text x="484" y="836" class="meta" text-anchor="start">App Container</text>
+<circle cx="604" cy="832" r="4.5" class="database"/>
+<text x="615" y="836" class="meta" text-anchor="start">Database Container</text>
+<circle cx="768" cy="832" r="4.5" class="cache"/>
+<text x="779" y="836" class="meta" text-anchor="start">Cache Container</text>
+<circle cx="913" cy="832" r="4.5" class="worker"/>
+<text x="924" y="836" class="meta" text-anchor="start">Worker Container</text>
 </svg>
