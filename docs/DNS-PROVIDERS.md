@@ -64,7 +64,7 @@ Automatic renewal, lego code `cloudflare`.
    | TTL | Optional: an end date, if you rotate tokens on a schedule |
 
 5. **Configure Infraflow:** `lego_dns_provider: cloudflare` in
-   `labs/common/settings.yml`,
+   `labs/common.yml`,
    and give `make secrets` the value `CLOUDFLARE_DNS_API_TOKEN=<token>`.
 
 The token can edit every record in `example.com`, not just the lab's. It

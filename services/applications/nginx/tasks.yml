@@ -1,11 +1,13 @@
 ---
-# Extra deploy steps for nginx, run by the docker service's application
-# deploy (services/platform/docker/tasks/application.yml) before it starts
-# nginx: the shared TLS settings and one site per application.
+# nginx's own steps, run by deploy.yml before nginx starts:
+#   - checks that Tailscale set the listen address
+#   - writes conf.d/00-default.conf: the shared TLS settings, the HTTP to
+#     HTTPS redirect, and no answer for names the lab does not serve
+# Each application adds its own site later (deploy.yml, step 6).
 - name: Check the listen address
   ansible.builtin.assert:
     that: infraflow_listen_address | default('') | length > 0
-    fail_msg: The tailscale service sets the listen address; without it, set infraflow_listen_address.
+    fail_msg: The Tailscale step sets the listen address; without it, set infraflow_listen_address.
 
 - name: Create the site folder
   ansible.builtin.file:
@@ -15,33 +17,7 @@
 
 - name: Write the shared TLS and default site settings
   ansible.builtin.template:
-    src: "{{ infraflow_applications_dir }}/nginx/default.conf.j2"
+    src: "{{ app_src }}/default.conf.j2"
     dest: "{{ app_dir }}/conf.d/00-default.conf"
     mode: "0644"
-  notify: Reload nginx
-
-- name: Write one site per application
-  ansible.builtin.template:
-    src: "{{ infraflow_applications_dir }}/nginx/site.conf.j2"
-    dest: "{{ app_dir }}/conf.d/{{ item.key }}.conf"
-    mode: "0644"
-  loop: "{{ infraflow_application_defs | dict2items | selectattr('value.subdomain', 'defined') }}"
-  loop_control:
-    label: "{{ item.key }}"
-  notify: Reload nginx
-
-- name: Find sites of applications the lab no longer runs
-  ansible.builtin.find:
-    paths: "{{ app_dir }}/conf.d"
-    patterns: "*.conf"
-    excludes: "{{ ['00-default.conf'] + (infraflow_applications | map('regex_replace', '$', '.conf') | list) }}"
-  register: nginx_stale
-
-- name: Remove those sites
-  ansible.builtin.file:
-    path: "{{ item.path }}"
-    state: absent
-  loop: "{{ nginx_stale.files }}"
-  loop_control:
-    label: "{{ item.path | basename }}"
   notify: Reload nginx

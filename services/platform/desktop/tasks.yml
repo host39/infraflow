@@ -1,4 +1,10 @@
 ---
+# Desktop, on clients. What it does:
+#   - with desktop_environment: kde, runs kde.yml: KDE Plasma, the login
+#     screen, NetworkManager and each of desktop_features that is on
+#   - installs each app in desktop_apps that is on, from Debian
+#   - adds Flathub, and VSCodium's apt repository with its extensions
+# Every setting is in the machine's lab.yml.
 - name: Set up KDE Plasma
   ansible.builtin.include_tasks: kde.yml
   when: desktop_environment == 'kde'
@@ -21,7 +27,7 @@
 - name: Add Flathub
   community.general.flatpak_remote:
     name: flathub
-    flatpakrepo_url: "{{ desktop_flathub }}"
+    flatpakrepo_url: "https://dl.flathub.org/repo/flathub.flatpakrepo"
     state: present
   when: desktop_apps.flatpak | default(false)
 
@@ -30,7 +36,7 @@
   block:
     - name: Add the VSCodium signing key
       ansible.builtin.get_url:
-        url: "{{ desktop_vscodium_key }}"
+        url: "https://gitlab.com/paulcarroty/vscodium-deb-rpm-repo/raw/master/pub.gpg"
         dest: /usr/share/keyrings/vscodium-archive-keyring.asc
         mode: "0644"
 
@@ -39,7 +45,7 @@
         dest: /etc/apt/sources.list.d/vscodium.list
         content: >-
           deb [signed-by=/usr/share/keyrings/vscodium-archive-keyring.asc]
-          {{ desktop_vscodium_repo }} vscodium main
+          https://download.vscodium.com/debs vscodium main
         mode: "0644"
 
     - name: Install codium

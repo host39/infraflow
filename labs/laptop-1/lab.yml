@@ -1,34 +1,50 @@
 ---
-# laptop-1: the example client, a KDE laptop. It joins the tailnet, gets an
-# SSH entry for each server and opens the lab's services in a browser.
-kind: client
-# The laptop is the deployer, so the deploy runs on it directly. user is the
-# person's account: it gets the SSH entries and the VSCodium extensions.
-connection:
-  host: localhost
-  user: admin
-services:
-  platform: [system, ssh, firewall, tailscale, desktop]
-  applications: []
-settings:
-  ansible_connection: local
-  system_timezone: Etc/UTC
-  # Firewall: nothing comes in but replies, plus KDE Connect while it is on.
-  # Open more for this laptop only, for example LocalSend on the home network
-  # (docs/MACHINE-SETUP.md):
-  # firewall_lan_ports:
-  #   - {proto: tcp, port: "53317"}
-  #   - {proto: udp, port: "53317"}
-  # Every app, on or off (docs/MACHINE-SETUP.md). List them all: a lab's
-  # settings replace the default list as a whole.
-  desktop_apps:
-    firefox: true
-    chromium: false
-    thunderbird: false
-    vlc: true
-    kdeconnect: true
-    vscodium: true
-    flatpak: true
-    dev_tools: true
-  desktop_vscodium_extensions:
-    - editorconfig.editorconfig
+# laptop-1: every setting of the example laptop, which is also the deployer.
+# main.yml shows what the deploy does with them, step by step;
+# labs/common.yml holds the settings it shares with other machines.
+
+# System
+system_hostname: laptop-1        # "" leaves the name as it is
+system_extra_packages: []
+
+# SSH client: the account whose ~/.ssh/config gets an entry per server.
+ssh_client_user: admin
+
+# Firewall, inbound only (docs/MACHINE-SETUP.md, "Firewall"). Nothing comes
+# in but replies and the ports below.
+firewall_tailnet_ports: []
+firewall_ssh_from_lan: false
+# Ports answered on the LAN: KDE Connect. Remove them when kdeconnect is off
+# below. Add more, for example LocalSend: {proto: tcp, port: "53317"} and
+# {proto: udp, port: "53317"}.
+firewall_lan_ports:
+  - {proto: tcp, port: "1714-1764"}
+  - {proto: udp, port: "1714-1764"}
+firewall_extra_rules: []
+
+# Desktop: kde installs KDE Plasma and the features below; none installs
+# only the apps.
+desktop_environment: kde
+desktop_features:
+  audio: true               # PipeWire with PulseAudio and JACK support
+  bluetooth: true           # BlueZ and the Plasma Bluetooth settings
+  printing: true            # CUPS, network printer discovery, Plasma's print manager
+  fonts: true               # Noto (all scripts and color emoji), Liberation, DejaVu
+  codecs: true              # GStreamer plugins and FFmpeg for audio and video
+  video_acceleration: true  # VA-API drivers for the machine's graphics
+  firmware_updates: true    # fwupd, shown in Discover
+  power: true               # power profiles; the lid suspends, on battery or not
+  wallet_unlock: true       # KWallet opens with the login password
+desktop_apps:
+  firefox: true             # firefox-esr
+  chromium: false
+  thunderbird: false
+  vlc: true
+  kdeconnect: true          # also needs its ports in firewall_lan_ports above
+  vscodium: true            # from the VSCodium apt repository
+  flatpak: true             # with Flathub, and Flatpak apps in Discover
+  dev_tools: true           # build-essential, Python venv and pipx
+# The account that gets the VSCodium extensions, and the extensions by Open
+# VSX id.
+desktop_user: admin
+desktop_vscodium_extensions: [editorconfig.editorconfig]

@@ -1,18 +1,29 @@
 ---
-# server-1: the example home server. It runs the whole platform, then
-# the certificate (lego), the entry point (nginx) and Nextcloud.
-kind: server
-# How the deployer reaches it. The first deploy goes over the LAN; once the
-# server has joined the tailnet, use its tailnet name (server-1) and set
-# firewall_ssh_from: tailnet below.
-connection:
-  host: 192.0.2.10
-  user: admin
-services:
-  platform: [system, ssh, firewall, tailscale, docker]
-  applications: [lego, nginx, nextcloud]
-settings:
-  # Firewall: SSH, HTTP and HTTPS over Tailscale by default. SSH from the LAN
-  # stays open until this says tailnet. More ports for this server only:
-  # firewall_tailnet_ports (list 22, 80 and 443 too), docs/MACHINE-SETUP.md.
-  firewall_ssh_from: any
+# server-1: every setting of the example home server. main.yml shows what
+# the deploy does with them, step by step; labs/common.yml holds the
+# settings it shares with other machines.
+
+# System
+system_hostname: server-1        # "" leaves the name as it is
+system_extra_packages: []
+
+# SSH server: who may log in. The deploy user must be one of them.
+ssh_allow_users: [admin]
+
+# Firewall, inbound only (docs/MACHINE-SETUP.md, "Firewall").
+# Ports answered over the tailnet: SSH, and HTTP and HTTPS for nginx.
+firewall_tailnet_ports:
+  - {proto: tcp, port: "22"}
+  - {proto: tcp, port: "80"}
+  - {proto: tcp, port: "443"}
+# SSH from the LAN too. Keep true until the first deploy has put the server
+# on the tailnet, then set false so SSH answers only over Tailscale.
+firewall_ssh_from_lan: true
+# Ports answered on the LAN, as {proto: tcp|udp, port: "8080"}.
+firewall_lan_ports: []
+# Raw nftables lines for anything else, for example:
+#   ip saddr 192.0.2.0/24 tcp dport 8080 accept
+firewall_extra_rules: []
+
+# Docker: install Docker Engine and Compose (false where it is already there).
+docker_install: true

@@ -33,27 +33,27 @@ make setup
 
 Install the Tailscale client on the laptop and sign in.
 
-## 3. Describe Your Labs
+## 3. Describe Your Lab
 
-`labs/` holds one folder per machine (`labs/server-1/lab.yml`,
-`labs/laptop-1/lab.yml`) and the settings they share
-(`labs/common/settings.yml`). Your real machines must not land in this public
-repository, so copy the folder somewhere private and point Infraflow at it:
+Your real machines must not land in this public repository, so make a
+private copy first: create an empty private repository, then
 
 ```sh
-mkdir -p ~/.config/infraflow/labs/common
-cp labs/common/settings.yml ~/.config/infraflow/labs/common/
-cp -r labs/server-1 labs/laptop-1 ~/.config/infraflow/labs/
-export INFRAFLOW_LABS=~/.config/infraflow/labs   # add it to your shell profile
+git remote rename origin upstream
+git remote add origin <your private repository>
+git push -u origin main
 ```
 
-(With a private copy of the whole repository you can edit `labs/` in place
-instead.) Then edit:
+Pull later improvements with `git pull upstream main`. Then edit, in this
+order (each file says what it holds):
 
-- `common/settings.yml`: your lab domain, your email for the certificate
+- `inventory.yml`: your machines and how to reach them. Rename `server-1`
+  to your server's name and set its LAN address and SSH user.
+- `labs/common.yml`: your lab domain, your email for the certificate
   authority and your DNS provider's code.
-- `server-1/lab.yml`: the server's LAN address and SSH user. Rename the
-  folder to your server's name.
+- `labs/<machine>/lab.yml`: every setting of each machine. Rename the folders
+  to match `inventory.yml`.
+- `main.yml`: the machine names in `hosts:` and `vars_files:`.
 
 ## 4. Create the Secrets
 
@@ -73,29 +73,32 @@ safe, offline.
 
 ## 5. Deploy
 
+First see what would happen, without changing anything:
+
 ```sh
-make deploy
+make steps                 # every step and task, in order, for every machine
+make plan LAB=server-1     # what would change on server-1, as a diff
 ```
 
-The playbook, in order:
+Then run it:
 
-1. Sets the name, clock and language, installs common tools and turns on automatic security updates.
-2. Hardens SSH (keys only, no root) and starts the nftables firewall.
-3. Installs Tailscale and joins the tailnet as `server-1`.
-4. Installs Docker Engine and Compose.
-5. Gets the wildcard certificate for `*.lab.example.com` with lego and installs a daily renewal timer.
-6. Starts nginx on the tailnet address, with one site per application.
-7. Starts Nextcloud with PostgreSQL and Valkey and waits until it is installed.
-8. Prints the public DNS record the lab needs.
+```sh
+make deploy LAB=server-1
+```
+
+Exactly what happens is [`main.yml`](../main.yml), read top to bottom: for
+`server-1` it loads the secrets, then sets up the system, SSH, the firewall,
+Tailscale and Docker, gets the wildcard certificate with lego, starts nginx
+and Nextcloud, and prints the public DNS record the lab needs. Each step
+names the file that does it, and each file starts with a list of what it does.
 
 It asks for the sudo password first (`ASK_SUDO=0` skips the question where
-sudo needs none). The same run sets up `laptop-1`, the deployer itself, when
-it runs Debian 13: KDE Plasma, common apps, SSH entries for the servers and
-Tailscale ([machine setup](MACHINE-SETUP.md)). On another system, or to
-build only the server, run `make deploy LAB=server-1`.
+sudo needs none). `make deploy` without `LAB` also sets up `laptop-1`, the
+deployer itself, when it runs Debian 13 ([machine setup](MACHINE-SETUP.md)).
+`TAGS=firewall` runs one step only.
 
 The first run takes about 10 minutes, mostly the Nextcloud install. Running
-it again changes only what drifted.
+it again changes only what drifted, and `make plan` shows that drift first.
 
 ## 6. Add the Lab's DNS Record
 
@@ -120,10 +123,9 @@ SOPS_AGE_KEY_FILE=~/.config/infraflow/age.key sops decrypt --extract '["nextclou
 
 ## 8. Close SSH to the LAN
 
-Now that the server is on the tailnet, edit its `lab.yml`: set
-`host: server-1` under `connection:` and `firewall_ssh_from: tailnet`
-under `settings:`, then run
-`make deploy` again. From now on SSH answers only over Tailscale.
+Now that the server is on the tailnet, set `ansible_host: server-1` in
+`inventory.yml` and `firewall_ssh_from_lan: false` in its `lab.yml`, then run
+`make plan LAB=server-1` and `make deploy LAB=server-1` again. From now on SSH answers only over Tailscale.
 
 ## When Something Fails
 

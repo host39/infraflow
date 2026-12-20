@@ -3,8 +3,10 @@
 What the deploy does to every machine, server or laptop, before any
 application: the operating system basics, SSH, the firewall and, on a
 laptop, the desktop. Each part is a platform service in
-`services/platform/<name>/`; a machine turns it on by listing it in its
-`lab.yml` and changes it with `settings:`.
+`services/platform/<name>/`; a machine runs it when its play in `main.yml`
+has the step, with the settings in its `lab.yml` and `labs/common.yml`.
+There are no hidden defaults: the values in the tables below are the ones
+the example files set.
 
 | Service | Servers | Clients |
 | --- | --- | --- |
@@ -15,8 +17,8 @@ laptop, the desktop. Each part is a platform service in
 | `docker` | Yes | No |
 | `desktop` | No | KDE Plasma and common apps |
 
-The example labs use them all: `labs/server-1/lab.yml` and
-`labs/laptop-1/lab.yml`. Everything here targets Debian 13.
+The example machines use them all: see their plays in `main.yml` and their
+settings in `labs/server-1/lab.yml` and `labs/laptop-1/lab.yml`. Everything here targets Debian 13.
 
 ## System
 
@@ -29,20 +31,20 @@ Every machine gets:
 - AppArmor's tools, and the shell tools most people want: vim, git, make,
   htop, tmux, jq, ripgrep, fd, tree, rsync, zip, lsof, dig and more.
 
-| Setting | Default | Notes |
+| Setting | Example | Notes |
 | --- | --- | --- |
-| `system_hostname` | the lab name | Empty leaves the hostname alone |
+| `system_hostname` | the machine name | Empty leaves the hostname alone |
 | `system_timezone` | `Etc/UTC` | For example `Europe/Berlin` |
 | `system_locale` | `en_US.UTF-8` | |
 | `system_ntp` | `true` | Turn off where chrony or ntpsec already runs |
 | `system_microcode` | `true` | Skipped in virtual machines |
-| `system_tools` | the list above | Replace the list to change it |
-| `system_extra_packages` | `[]` | More Debian packages, for one machine or all |
+| `system_tools` | the list above | In `labs/common.yml` |
+| `system_extra_packages` | `[]` | More Debian packages, per machine |
 
 ## SSH
 
 **Servers.** Logins take a key only: no passwords, no root, and only the
-users in `ssh_allow_users` (the deploy user by default). Key exchange accepts
+users in `ssh_allow_users`. Key exchange accepts
 post-quantum hybrids only (`mlkem768x25519-sha256` and `sntrup761x25519`),
 which every OpenSSH from 9.9 on supports; set `ssh_kex_algorithms: []` to
 allow older clients.
@@ -65,32 +67,28 @@ ssh-keygen -t ed25519-sk      # with a FIDO2 key
 ssh-keygen -t ed25519         # without one; set a passphrase
 ```
 
-| Setting | Default | Notes |
+| Setting | Example | Notes |
 | --- | --- | --- |
-| `ssh_allow_users` | the deploy user | Servers; empty allows every account with a key |
-| `ssh_kex_algorithms` | post-quantum hybrids | Servers and the client entries |
-| `ssh_client_user` | the deploy user | Clients: whose `~/.ssh/config` |
+| `ssh_allow_users` | `[admin]` | Servers; empty allows every account with a key |
+| `ssh_kex_algorithms` | post-quantum hybrids | In `labs/common.yml`, for servers and the client entries |
+| `ssh_client_user` | `admin` | Clients: whose `~/.ssh/config` |
 
 ## Firewall
 
 Every machine gets its own nftables rules, inbound only; outbound stays
-open. The rules come from three layers, the later one winning:
+open. Every machine accepts replies to its own traffic, loopback, ICMP and
+Tailscale's direct-connection port (41641/udp); everything else is dropped
+unless its `lab.yml` opens it:
 
-1. **What every machine accepts:** replies to its own traffic, loopback,
-   ICMP and Tailscale's direct-connection port (41641/udp). Everything else
-   is dropped.
-2. **Defaults for the machine's kind**, in
-   `services/platform/firewall/defaults/main.yml`:
+| Setting | server-1 | laptop-1 |
+| --- | --- | --- |
+| `firewall_tailnet_ports` | 22, 80, 443 over Tailscale | none |
+| `firewall_ssh_from_lan` | `true` until the first deploy is done, then `false` | `false` |
+| `firewall_lan_ports` | none | KDE Connect's 1714-1764 |
+| `firewall_extra_rules` | none | none |
 
-   | Setting | Server default | Client default |
-   | --- | --- | --- |
-   | `firewall_tailnet_ports` | 22, 80, 443 over Tailscale | none |
-   | `firewall_ssh_from` | `any` (until the first deploy is done) | `tailnet` |
-   | `firewall_lan_ports` | none | none, plus KDE Connect's 1714-1764 when it is on |
-   | `firewall_extra_rules` | none | none |
-
-3. **The machine's own `lab.yml`**, under `settings:`. Anything set there
-   replaces the default for that machine only.
+`firewall_lan_interfaces` in `labs/common.yml` names the interfaces that face
+the LAN. The template is `services/platform/firewall/nftables.conf.j2`.
 
 On servers, packets for the tailnet address that arrive from the LAN are
 dropped before Docker sees them, so a container port published on the
@@ -105,23 +103,23 @@ Tailscale once it has joined:
 
 ```yaml
 # labs/server-1/lab.yml
-settings:
-  firewall_ssh_from: tailnet
-  firewall_tailnet_ports:          # replaces 22, 80, 443: list them all
-    - {proto: tcp, port: "22"}
-    - {proto: tcp, port: "80"}
-    - {proto: tcp, port: "443"}
-    - {proto: udp, port: "27015"}
+firewall_ssh_from_lan: false
+firewall_tailnet_ports:
+  - {proto: tcp, port: "22"}
+  - {proto: tcp, port: "80"}
+  - {proto: tcp, port: "443"}
+  - {proto: udp, port: "27015"}
 ```
 
 laptop-1 shares files with phones on the home network (LocalSend):
 
 ```yaml
 # labs/laptop-1/lab.yml
-settings:
-  firewall_lan_ports:
-    - {proto: tcp, port: "53317"}
-    - {proto: udp, port: "53317"}
+firewall_lan_ports:
+  - {proto: tcp, port: "1714-1764"}   # KDE Connect
+  - {proto: udp, port: "1714-1764"}
+  - {proto: tcp, port: "53317"}       # LocalSend
+  - {proto: udp, port: "53317"}
 ```
 
 For anything the lists cannot say, `firewall_extra_rules` takes raw nftables
@@ -132,15 +130,14 @@ lines, for example `ip saddr 192.0.2.0/24 tcp dport 8080 accept`.
 Preview the change before it happens, then look at the live rules:
 
 ```sh
-make deploy LAB=laptop-1 ARGS="--check --diff"   # shows the new /etc/nftables.conf
+make plan LAB=laptop-1 TAGS=firewall              # shows the new /etc/nftables.conf
 sudo nft list table inet infraflow                # on the machine: the rules in force
 ```
 
 The deploy checks the new rules with `nft -c` before it loads them, so a typo
 never takes the firewall down. SSH cannot be locked out by a port list: on a
-server, port 22 stays open on the tailnet in the defaults, and on every
-interface while `firewall_ssh_from: any`. If you replace
-`firewall_tailnet_ports`, keep 22 in it.
+server, the deploy refuses rules that have neither 22 in
+`firewall_tailnet_ports` nor `firewall_ssh_from_lan: true`.
 
 ## Desktop
 
@@ -173,23 +170,23 @@ And the apps most people install, each on or off in `desktop_apps`:
 | `chromium` | off | Debian |
 | `thunderbird` | off | Debian |
 | `vlc` | on | Debian |
-| `kdeconnect` | on | Debian; opens ports 1714-1764 in the firewall |
+| `kdeconnect` | on | Debian; its ports 1714-1764 are in `firewall_lan_ports` |
 | `vscodium` | on | The VSCodium apt repository |
 | `flatpak` | on | Debian, with Flathub added and Flatpak apps in Discover |
 | `dev_tools` | on | Debian: `build-essential`, Python venv and `pipx` |
 
-Anything else comes from Discover or Flathub. A lab's `desktop_features` or
-`desktop_apps` replaces the whole list, so list every entry, as
-`labs/laptop-1/lab.yml` does for the apps. `desktop_environment: none` skips
+Anything else comes from Discover or Flathub. `desktop_features` and
+`desktop_apps` in `labs/laptop-1/lab.yml` list every entry, on or off; with
+`kdeconnect` off, also remove its ports from `firewall_lan_ports`. `desktop_environment: none` skips
 KDE and installs only the apps. `desktop_vscodium_extensions` installs
 VSCodium extensions by their Open VSX id.
 
 ## Deploy a Laptop
 
-The laptop is a lab like the server: `make deploy` builds both, and
+The laptop is a machine like the server: `make deploy` builds both, and
 `make deploy LAB=laptop-1` builds only the laptop. In the example the laptop
-is also the deployer, so its `lab.yml` has `host: localhost` and
-`ansible_connection: local`; a second laptop gets its LAN or tailnet address
+is also the deployer, so `inventory.yml` gives it `ansible_host: localhost`
+and `ansible_connection: local`; a second laptop gets its LAN or tailnet address
 instead. `make deploy` asks for the sudo password once (`ASK_SUDO=0` skips
 the question where sudo needs none), so use the same sudo password on every
 machine or deploy them one at a time with `LAB=`. Settings, dotfiles and files

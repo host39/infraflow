@@ -3,8 +3,8 @@
 This repository is public. It must never show anything about a real lab: no
 secrets, hostnames, domains, tailnet names, IP addresses, usernames or lists
 of the services someone runs. The `labs/` folder here holds only the
-example machines; your own labs live in a private copy of this repository or
-in a folder outside it (`INFRAFLOW_LABS`, see [getting started](GETTING-STARTED.md)).
+example machines; your own machines live in a private copy of this repository (see
+[getting started](GETTING-STARTED.md)).
 
 ## Placeholders to Use
 

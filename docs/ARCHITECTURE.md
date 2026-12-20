@@ -31,30 +31,27 @@ the same for the example lab.
 ## How It Is Organized
 
 ```text
-labs/                     one folder per machine
-  common/                 settings every lab shares, the deploy playbook
-  server-1/lab.yml        what server-1 is and which services it runs
-  laptop-1/lab.yml        the client, a KDE laptop
-services/                 everything the lab runs
-  platform/               what every server needs (Ansible roles)
-    system/ ssh/ firewall/ tailscale/ docker/ desktop/
-  applications/           what runs in Docker (Compose + service.yml)
-    lego/ nginx/ nextcloud/
+main.yml                  START HERE: every machine, every step, in order
+inventory.yml             the machines, servers or clients, and how to reach them
+labs/
+  common.yml              settings every machine shares
+  server-1/lab.yml        every setting of server-1
+  laptop-1/lab.yml        every setting of laptop-1, the KDE laptop
+services/
+  platform/               what runs on the host; one task file each
+    secrets/ system/ ssh/ firewall/ tailscale/ docker/ desktop/
+  applications/           what runs in Docker
+    deploy.yml            how every application is deployed
+    lego/ nginx/ nextcloud/   service.yml, compose.yaml, own steps
 docs/                     guides, the diagram, logos, the brand icon
 ci/                       checks, the deploy test, the diagram generator
 ```
 
-A machine's `lab.yml` lists its services:
-
-```yaml
-kind: server
-connection:
-  host: 192.0.2.10
-  user: admin
-services:
-  platform: [system, ssh, firewall, tailscale, docker]
-  applications: [lego, nginx, nextcloud]
-```
+To follow what happens on a machine, read its play in `main.yml` from top to
+bottom. Each step imports one file, and each file starts with a list of what
+it does on the machine. Its settings are all in `labs/common.yml` and its own
+`lab.yml`; nothing else sets a value. `make steps` lists every task in order
+and `make plan` shows what would change.
 
 ## What Runs Where
 

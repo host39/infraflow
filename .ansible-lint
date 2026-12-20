@@ -3,6 +3,9 @@ exclude_paths:
   - .cache/
   - .github/
   - ci/acme-test/
-  - examples/
-  - services/applications/
-  - services/platform/*/templates/
+  - services/applications/*/compose.yaml
+  - services/applications/*/service.yml
+# Restarts and reloads are plain steps right after the change, so each file
+# reads top to bottom without jumping to a handler.
+skip_list:
+  - no-handler

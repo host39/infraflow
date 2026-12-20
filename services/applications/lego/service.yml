@@ -6,9 +6,6 @@ about: >-
   Gets the wildcard certificate from Let's Encrypt by DNS-01: it writes a
   temporary TXT record at the DNS provider, then saves the certificate for
   nginx.
-# No subdomain: lego serves nothing. nginx reads the certificate it writes,
-# so lego is deployed first.
-order: 10
 # Not a long-running container: tasks.yml runs it once per deploy and a
 # host timer runs it every day.
 start: false

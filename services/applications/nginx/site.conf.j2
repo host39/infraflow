@@ -1,5 +1,5 @@
 # {{ ansible_managed }}
-{% set svc = item.value %}
+{% set svc = app_def %}
 server {
     listen 443 ssl;
     http2 on;
