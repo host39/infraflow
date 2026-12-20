@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the interactive infrastructure diagram (one HTML file).
 
-Reads the labs (labs/<name>/lab.yml: each machine and what it runs,
-labs/common/settings.yml: the shared settings) and each application's
+Reads main.yml (each machine and the steps it runs), inventory.yml (servers
+and clients), the machines' settings (labs/) and each application's
 service.yml and compose.yaml, so the diagram always matches the
 configuration. It writes a model of the machines, what runs where and every
 connection between them into page.html, which draws it in the browser.
@@ -10,7 +10,7 @@ connection between them into page.html, which draws it in the browser.
 The page is self-contained: no fonts, scripts or images from elsewhere, so
 it works offline and from a file.
 
-Usage: build.py [LABS_DIR [APPLICATIONS_DIR]] > diagram.html
+Usage: build.py [MAIN_YML [APPLICATIONS_DIR]] > diagram.html
 """
 
 import json
@@ -124,11 +124,14 @@ def port(kind: str, image: str) -> list[str]:
 
 
 class Model:
-    def __init__(self, labs: Path, applications: Path):
-        self.labs, self.applications = labs, applications
-        self.settings = load(labs / "common" / "settings.yml")
+    def __init__(self, main: Path, applications: Path):
+        self.root, self.applications = main.parent, applications
+        self.plays = yaml.safe_load(main.read_text()) or []
+        inventory = load(self.root / "inventory.yml")
+        self.kinds = {host: kind for group, kind in (("servers", "server"), ("clients", "client"))
+                      for host in ((inventory.get(group) or {}).get("hosts") or {})}
+        self.settings = load(self.root / "labs" / "common.yml")
         self.domain = self.settings.get("infraflow_domain", "lab.example.com")
-        self.desktop = load(REPO / "services" / "platform" / "desktop" / "defaults" / "main.yml")
         self.items: dict[str, dict] = {}
         self.links: list[dict] = []
         self.machines: list[dict] = []
@@ -145,12 +148,12 @@ class Model:
     def build(self) -> dict:
         for key, (name, icon, note, about, docs) in OUTSIDE.items():
             self.item(key, name, icon, about, "Internet, Outbound Only", docs=docs, note=note)
-        labs = {path.parent.name: load(path) for path in sorted(self.labs.glob("*/lab.yml"))}
-        servers = [name for name, lab in labs.items() if lab.get("kind") == "server"]
+        labs = {play["hosts"]: self.lab(play) for play in self.plays}
+        servers = [name for name in labs if self.kinds.get(name) == "server"]
         for name in servers:
             self.server(name, labs[name])
         for name, lab in labs.items():
-            if lab.get("kind") == "client":
+            if self.kinds.get(name) == "client":
                 self.client(name, lab, servers)
         apps = sum(len(m["apps"]) for m in self.machines)
         return {"domain": self.domain, "machines": self.machines, "outside": list(OUTSIDE),
@@ -159,9 +162,24 @@ class Model:
                            f"{len(labs) - len(servers)} client{'s' * (len(labs) - len(servers) != 1)}, "
                            f"{apps} application{'s' * (apps != 1)}"}
 
-    def host(self, machine: str, kind: str, platform: list[str]) -> list[str]:
+    def lab(self, play: dict) -> dict:
+        """A machine's steps from its play in main.yml, and its settings."""
+        settings, platform, applications = {}, [], []
+        for path in play.get("vars_files") or []:
+            settings.update(load(self.root / path))
+        for task in play.get("tasks") or []:
+            target = task.get("ansible.builtin.import_tasks") or task.get("import_tasks") or ""
+            parts = Path(target).parts
+            if parts[:2] == ("services", "platform") and len(parts) > 2:
+                platform.append(parts[2])
+            elif target == "services/applications/deploy.yml":
+                applications.append((task.get("vars") or {})["app"])
+        return {"settings": settings, "platform": platform, "applications": applications,
+                "file": next((p for p in play.get("vars_files") or [] if p != "labs/common.yml"), "main.yml")}
+
+    def host(self, machine: str, kind: str, lab: dict) -> list[str]:
         parts = []
-        for service in platform:
+        for service in lab["platform"]:
             if service not in HOST:
                 continue
             name, icon, about, docs = HOST[service]
@@ -169,7 +187,7 @@ class Model:
             if service == "ssh":
                 name = "SSH Server" if kind == "server" else "SSH Client"
             if service == "desktop":
-                about = self.desktop_about(machine)
+                about = self.desktop_about(lab)
             parts.append(self.item(f"{machine}:{service}", name, icon, extra_about or about,
                                    "Host (Plain Linux)", machine, ports, docs))
             if service == "system":
@@ -178,9 +196,8 @@ class Model:
                 self.link(parts[-1], "coordination", "tailscale", "Sign in, keys, peer addresses")
         return parts
 
-    def desktop_about(self, machine: str) -> str:
-        lab = load(self.labs / machine / "lab.yml")
-        apps = (lab.get("settings") or {}).get("desktop_apps") or self.desktop.get("desktop_apps") or {}
+    def desktop_about(self, lab: dict) -> str:
+        apps = lab["settings"].get("desktop_apps") or {}
         names = {"firefox": "Firefox", "chromium": "Chromium", "thunderbird": "Thunderbird",
                  "vlc": "VLC",
                  "kdeconnect": "KDE Connect", "vscodium": "VSCodium", "flatpak": "Flatpak with Flathub",
@@ -189,11 +206,9 @@ class Model:
         return "The KDE Plasma desktop with " + (", ".join(on) if on else "no extra apps") + "."
 
     def server(self, name: str, lab: dict) -> None:
-        services = lab.get("services") or {}
-        platform, applications = services.get("platform") or [], services.get("applications") or []
-        host = self.host(name, "server", platform)
+        host = self.host(name, "server", lab)
         edge, apps = [], []
-        for key in applications:
+        for key in lab["applications"]:
             definition = load(self.applications / key / "service.yml")
             compose = yaml.safe_load(JINJA.sub("x", (self.applications / key / "compose.yaml").read_text()))
             if "subdomain" in definition:
@@ -214,7 +229,7 @@ class Model:
             self.link(f"{name}:docker", "registries", "registry", "Pulls pinned images")
         self.machines.append({"id": name, "kind": "server", "name": name, "meta": "Server · Debian 13",
                               "host": host, "edge": edge, "apps": apps,
-                              "docs": DOCS + f"labs/{name}/lab.yml"})
+                              "docs": DOCS + lab["file"]})
 
     def edge(self, machine: str, key: str, definition: dict, compose: dict, host: list[str]) -> str:
         image = next(iter((compose.get("services") or {}).values()), {}).get("image", "")
@@ -268,11 +283,10 @@ class Model:
                          fqdn=fqdn, upstream=upstream, containers=containers)
 
     def client(self, name: str, lab: dict, servers: list[str]) -> None:
-        platform = (lab.get("services") or {}).get("platform") or []
-        host = self.host(name, "client", platform)
+        host = self.host(name, "client", lab)
         machine = self.item(name, name, "laptop", "A client on the tailnet. It opens the lab's applications "
                             "in a browser and reaches the servers over SSH.", "Tailnet Client", name,
-                            docs=f"labs/{name}/lab.yml")
+                            docs=lab["file"])
         for server in servers:
             if f"{server}:nginx" in self.items:
                 self.link(machine, f"{server}:nginx", "tailnet", f"HTTPS to *.{self.domain}")
@@ -280,14 +294,14 @@ class Model:
                 self.link(machine, f"{server}:ssh", "tailnet", "SSH over the tailnet")
         self.link(machine, "dnsprovider", "dns", f"Looks up *.{self.domain}")
         self.machines.append({"id": name, "kind": "client", "name": name,
-                              "meta": "Client" + (" · KDE Plasma" if "desktop" in platform else ""),
-                              "host": host, "edge": [], "apps": [], "docs": DOCS + f"labs/{name}/lab.yml"})
+                              "meta": "Client" + (" · KDE Plasma" if "desktop" in lab["platform"] else ""),
+                              "host": host, "edge": [], "apps": [], "docs": DOCS + lab["file"]})
 
 
 def main() -> None:
-    labs = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "labs"
+    main_yml = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "main.yml"
     applications = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "services" / "applications"
-    model = Model(labs, applications).build()
+    model = Model(main_yml, applications).build()
     data = json.dumps(model, indent=1, sort_keys=True).replace("</", "<\\/")
     sys.stdout.write((HERE / "page.html").read_text().replace("/*MODEL*/null", data))
 

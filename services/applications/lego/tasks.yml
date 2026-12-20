@@ -1,14 +1,16 @@
 ---
-# Extra deploy steps for lego, run by the docker service's application
-# deploy (services/platform/docker/tasks/application.yml) after it has
-# written the folder. lego has no long-running container.
+# lego's own steps, run by deploy.yml after it has written the folder.
+# lego has no long-running container. What they do:
+#   - get the certificate now (lego contacts the CA only when it is missing
+#     or due) and reload nginx when it changed
+#   - install infraflow-lego.timer, a systemd timer that does the same daily
 - name: Check the certificate settings
   ansible.builtin.assert:
     that:
       - lego_email is defined
       - lego_dns_provider is defined
       - dns_provider_env is defined
-    fail_msg: Set lego_email and lego_dns_provider in labs/common/settings.yml and dns_provider_env in the secrets file.
+    fail_msg: Set lego_email and lego_dns_provider in labs/common.yml and dns_provider_env in the secrets file.
 
 - name: Create the certificate data folder
   ansible.builtin.file:
@@ -27,6 +29,7 @@
     cmd: docker compose run --rm lego run --no-random-sleep
     chdir: "{{ app_dir }}"
   changed_when: false
+  when: not ansible_check_mode
 
 - name: Check whether the certificate changed
   ansible.builtin.stat:
@@ -37,7 +40,7 @@
 
 - name: Install the renewal service and timer
   ansible.builtin.template:
-    src: "{{ infraflow_applications_dir }}/lego/{{ item }}.j2"
+    src: "{{ app_src }}/{{ item }}.j2"
     dest: "/etc/systemd/system/{{ item }}"
     mode: "0644"
   loop:

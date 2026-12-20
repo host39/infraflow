@@ -1,0 +1,136 @@
+---
+# START HERE. This is everything `make deploy` does, machine by machine and
+# step by step, in the order it happens. Read it top to bottom.
+#
+#   Each machine's settings:  labs/<machine>/lab.yml (and labs/common.yml)
+#   How to reach a machine:   inventory.yml
+#   What a step does:         the file it imports; each starts with a summary
+#
+# See what would change, without changing anything:  make plan LAB=server-1
+# List every task in order:                          make steps
+# Run it:                                            make deploy LAB=server-1
+# Run one step only:                                 make deploy LAB=server-1 TAGS=firewall
+
+- name: Home server (server-1)
+  hosts: server-1
+  become: true
+  vars_files:
+    - labs/common.yml        # settings every machine shares
+    - labs/server-1/lab.yml  # every setting of this machine
+  tasks:
+    # 1. On the deployer: check that the secrets file lives outside this
+    #    repository, then decrypt it into memory. Nothing is written.
+    - name: Secrets
+      ansible.builtin.import_tasks: services/platform/secrets/tasks.yml
+      tags: [always]
+
+    # 2. Operating system: hostname, time zone, language, clock sync, CPU
+    #    microcode, base packages and shell tools, automatic security updates.
+    - name: System
+      ansible.builtin.import_tasks: services/platform/system/tasks.yml
+      tags: [system]
+
+    # 3. SSH server: keys only, no root login, only the listed users,
+    #    post-quantum key exchange. Checks first that you cannot lock yourself out.
+    - name: SSH server
+      ansible.builtin.import_tasks: services/platform/ssh/server.yml
+      tags: [ssh]
+
+    # 4. Firewall (nftables): inbound only SSH, HTTP and HTTPS over the
+    #    tailnet, plus SSH from the LAN until you close it. Outbound stays open.
+    - name: Firewall
+      ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
+      tags: [firewall]
+
+    # 5. Tailscale: install it, join the tailnet once with the auth key, and
+    #    read the tailnet address that every service below listens on.
+    - name: Tailscale
+      ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
+      tags: [tailscale]
+
+    # 6. Docker: install Docker Engine and Compose from Docker's repository,
+    #    create /srv/infraflow, where every application lives.
+    - name: Docker
+      ansible.builtin.import_tasks: services/platform/docker/tasks.yml
+      tags: [docker]
+
+    # Applications. Each one is a folder in services/applications/ and is
+    # deployed the same way (services/applications/deploy.yml): write its
+    # secrets, files and compose.yaml into /srv/infraflow/<app>/, run its own
+    # tasks.yml if it has one, start it and wait until it is healthy.
+
+    # 7. lego: get the wildcard certificate for *.lab.example.com from Let's
+    #    Encrypt by DNS-01, and install a systemd timer that renews it daily.
+    - name: Application lego
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: lego}
+      tags: [lego]
+
+    # 8. nginx: the single entry point on the tailnet address, ports 80 and
+    #    443. Each application below adds its own site to it.
+    - name: Application nginx
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: nginx}
+      tags: [nginx]
+
+    # 9. Nextcloud with PostgreSQL and Valkey, at https://cloud.lab.example.com.
+    - name: Application nextcloud
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: nextcloud}
+      tags: [nextcloud]
+
+    # 10. Print the one public DNS record the lab needs.
+    - name: Show the public DNS record
+      ansible.builtin.debug:
+        msg: >-
+          Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address }}
+          (docs/DNS-PROVIDERS.md). Only tailnet devices can reach that address.
+      tags: [always]
+
+  handlers:
+    # Runs once at the end when a site or the certificate changed.
+    - name: Reload nginx
+      ansible.builtin.command:
+        cmd: docker compose exec -T nginx sh -c 'nginx -t -q && nginx -s reload'
+        chdir: "{{ infraflow_root }}/nginx"
+      changed_when: true
+
+- name: Laptop and deployer (laptop-1)
+  hosts: laptop-1
+  become: true
+  vars_files:
+    - labs/common.yml
+    - labs/laptop-1/lab.yml
+  tasks:
+    # 1. Secrets, as above (the Tailscale auth key).
+    - name: Secrets
+      ansible.builtin.import_tasks: services/platform/secrets/tasks.yml
+      tags: [always]
+
+    # 2. Operating system, as on the server.
+    - name: System
+      ansible.builtin.import_tasks: services/platform/system/tasks.yml
+      tags: [system]
+
+    # 3. SSH client: an entry in your ~/.ssh/config for each server, so
+    #    `ssh server-1` works over the tailnet. Your keys stay yours.
+    - name: SSH client
+      ansible.builtin.import_tasks: services/platform/ssh/client.yml
+      tags: [ssh]
+
+    # 4. Firewall: nothing comes in but replies and the ports lab.yml lists
+    #    (KDE Connect on the home network).
+    - name: Firewall
+      ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
+      tags: [firewall]
+
+    # 5. Tailscale, as on the server.
+    - name: Tailscale
+      ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
+      tags: [tailscale]
+
+    # 6. Desktop: KDE Plasma with audio, Bluetooth, printing, fonts, codecs,
+    #    and the apps switched on in lab.yml (Firefox, VLC, VSCodium...).
+    - name: Desktop
+      ansible.builtin.import_tasks: services/platform/desktop/tasks.yml
+      tags: [desktop]

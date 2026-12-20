@@ -1,12 +1,18 @@
 ---
+# Firewall, on every machine. What it does:
+#   - checks that a server keeps SSH open, so the deploy cannot lock you out
+#   - installs nftables and writes /etc/nftables.conf from nftables.conf.j2,
+#     using the firewall_* settings of the machine's lab.yml
+#   - reloads the rules when they changed, and starts them at every boot
+# Inbound is dropped unless a setting opens it; outbound stays open.
 - name: Check that SSH stays reachable
   ansible.builtin.assert:
     that: >-
-      firewall_ssh_from == 'any'
+      firewall_ssh_from_lan
       or firewall_tailnet_ports | selectattr('proto', 'eq', 'tcp') | selectattr('port', 'eq', '22') | list | length > 0
     fail_msg: >-
       These rules would close SSH on {{ inventory_hostname }}: keep {proto: tcp, port: "22"} in
-      firewall_tailnet_ports or set firewall_ssh_from: any (docs/MACHINE-SETUP.md).
+      firewall_tailnet_ports or set firewall_ssh_from_lan: true (docs/MACHINE-SETUP.md).
   when:
     - "'servers' in group_names"
     - ansible_connection | default('ssh') == 'ssh'
@@ -18,14 +24,20 @@
 
 - name: Write the firewall rules
   ansible.builtin.template:
-    src: nftables.conf.j2
+    src: "{{ playbook_dir }}/services/platform/firewall/nftables.conf.j2"
     dest: /etc/nftables.conf
     mode: "0644"
     validate: nft -c -f %s
-  notify: Reload firewall
+  register: firewall_rules
 
 - name: Start the firewall at boot
   ansible.builtin.systemd_service:
     name: nftables
     enabled: true
     state: started
+
+- name: Load the new rules
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: reloaded
+  when: firewall_rules.changed

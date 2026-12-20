@@ -4,7 +4,7 @@
 # the machine (/srv/infraflow, systemd units), so it runs only in CI or when
 # INFRAFLOW_THROWAWAY_HOST=1 says the machine may be thrown away.
 # Tailscale, SSH hardening and the firewall are left out: they need a real
-# tailnet and a real login.
+# tailnet and a real login. It also runs the deploy in check mode (make plan).
 set -euo pipefail
 
 if [[ "${CI:-}" != "true" && "${INFRAFLOW_THROWAWAY_HOST:-}" != "1" ]]; then
@@ -23,19 +23,24 @@ fqdn="cloud.$domain"
 echo "== Start the test certificate authority"
 docker compose -f "$repo/ci/acme-test/compose.yaml" up -d --wait
 
-echo "== Write a test lab and secrets"
-# A labs folder of its own: one server on this machine, without Tailscale,
-# SSH hardening and the firewall, getting its certificate from the test CA.
-export INFRAFLOW_LABS="$work/labs"
-mkdir -p "$INFRAFLOW_LABS/common" "$INFRAFLOW_LABS/server-1"
-cat >"$INFRAFLOW_LABS/common/settings.yml" <<EOF
-infraflow_domain: $domain
+echo "== Write the test settings and secrets"
+# main.yml's server-1 play, run on this machine: the inventory points
+# server-1 here, and the settings below win over labs/. Tailscale, SSH
+# hardening and the firewall are skipped; the certificate comes from the
+# test CA.
+cat >"$work/inventory.yml" <<EOF
+servers:
+  hosts:
+    server-1:
+      ansible_connection: local
+      ansible_python_interpreter: ${TARGET_PYTHON:-/usr/bin/python3}
+EOF
+cat >"$work/settings.yml" <<EOF
 infraflow_secrets_file: $work/secrets.sops.yaml
-infraflow_root: /srv/infraflow
-infraflow_edge_network: infraflow-edge
-infraflow_edge_subnet: 172.30.39.0/24
-lego_email: admin@example.com
-lego_dns_resolvers: "1.1.1.1:53,9.9.9.9:53"
+infraflow_listen_address: 127.0.0.1
+system_hostname: ""
+system_ntp: false
+docker_install: false
 lego_acme_server: https://pebble:14000/dir
 lego_dns_provider: exec
 lego_networks: [acme-test]
@@ -46,28 +51,22 @@ lego_extra_env:
 lego_extra_volumes:
   - $repo/ci/acme-test/hook.sh:/hooks/hook.sh:ro
 EOF
-cat >"$INFRAFLOW_LABS/server-1/lab.yml" <<EOF
-kind: server
-services:
-  platform: [system, docker]
-  applications: [lego, nginx, nextcloud]
-settings:
-  ansible_connection: local
-  ansible_python_interpreter: ${TARGET_PYTHON:-/usr/bin/python3}
-  infraflow_listen_address: 127.0.0.1
-  system_hostname: ""
-  system_ntp: false
-  docker_install: false
-EOF
 DNS_PROVIDER_ENV="EXEC_POLLING_INTERVAL=2" python3 "$repo/scripts/make-secrets.py" --non-interactive
 
-echo "== First deploy"
 cd "$repo"
-ansible-playbook -i labs/common/inventory.py labs/common/deploy.yml "${extra[@]}"
+deploy=(ansible-playbook main.yml -i "$work/inventory.yml" --limit server-1 -e "@$work/settings.yml"
+        --skip-tags "ssh,firewall,tailscale" "${extra[@]}")
+
+echo "== First deploy"
+"${deploy[@]}"
 
 echo "== Second deploy changes nothing"
-ansible-playbook -i labs/common/inventory.py labs/common/deploy.yml "${extra[@]}" | tee "$work/second.log"
+"${deploy[@]}" | tee "$work/second.log"
 grep -Eq 'server-1 +: ok=[0-9]+ +changed=0 ' "$work/second.log"
+
+echo "== make plan works and finds nothing to change"
+"${deploy[@]}" --check --diff | tee "$work/plan.log"
+grep -Eq 'server-1 +: ok=[0-9]+ +changed=0 ' "$work/plan.log"
 
 echo "== HTTPS with the test CA's certificate, HTTP redirects"
 curl --noproxy '*' -fsS -k https://127.0.0.1:15000/roots/0 >"$work/root.pem"

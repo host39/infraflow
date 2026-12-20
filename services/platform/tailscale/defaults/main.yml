@@ -1,5 +1,0 @@
----
-# Joins the tailnet with the one-off auth key from the secrets file
-# (tailscale_auth_key) and makes the tailnet address the listen address of
-# every service on the server.
-tailscale_repo: https://pkgs.tailscale.com/stable/debian

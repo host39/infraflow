@@ -1,7 +1,12 @@
 ---
+# Tailscale, on every machine. What it does:
+#   - adds Tailscale's apt repository, installs tailscale, starts tailscaled
+#   - joins the tailnet once, with tailscale_auth_key from the secrets file,
+#     under the machine's name; the key file lives in /run and is removed
+#   - reads the tailnet address: every service on a server listens on it
 - name: Add the Tailscale signing key
   ansible.builtin.get_url:
-    url: "{{ tailscale_repo }}/{{ ansible_distribution_release }}.noarmor.gpg"
+    url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.noarmor.gpg"
     dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
     mode: "0644"
 
@@ -10,7 +15,7 @@
     dest: /etc/apt/sources.list.d/tailscale.list
     content: >-
       deb [signed-by=/usr/share/keyrings/tailscale-archive-keyring.gpg]
-      {{ tailscale_repo }} {{ ansible_distribution_release }} main
+      https://pkgs.tailscale.com/stable/debian {{ ansible_distribution_release }} main
     mode: "0644"
 
 - name: Install Tailscale
@@ -29,6 +34,7 @@
   ansible.builtin.command: tailscale status --json
   register: tailscale_status
   changed_when: false
+  check_mode: false
   failed_when: false
 
 - name: Join the tailnet
@@ -61,8 +67,9 @@
   ansible.builtin.command: tailscale ip -4
   register: tailscale_ip
   changed_when: false
+  check_mode: false
 
 - name: Listen on the tailnet address
   ansible.builtin.set_fact:
-    # Shared with every later role, hence no role prefix.
-    infraflow_listen_address: # noqa: var-naming[no-role-prefix] "{{ tailscale_ip.stdout_lines[0] }}"
+    # Every later step uses it.
+    infraflow_listen_address: "{{ tailscale_ip.stdout_lines[0] }}"

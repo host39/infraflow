@@ -1,0 +1,88 @@
+---
+# How every application is deployed. main.yml imports this once per
+# application, with app set to the folder name in services/applications/.
+# What it does, for app = <name>:
+#   1. reads services/applications/<name>/service.yml
+#   2. checks that each secret it lists is in the secrets file
+#   3. creates /srv/infraflow/<name>/ and writes each secret into its
+#      secrets/ folder (0700), one file per secret
+#   4. renders the files service.yml lists, then compose.yaml
+#   5. runs services/applications/<name>/tasks.yml, when service.yml names it
+#   6. for an application with a subdomain, writes its nginx site
+#      (/srv/infraflow/nginx/conf.d/<name>.conf); nginx reloads at the end
+#   7. starts it with Docker Compose and waits until every container is
+#      healthy (unless service.yml says start: false)
+- name: Read service.yml of {{ app }}
+  ansible.builtin.set_fact:
+    app_name: "{{ app }}"
+    app_src: "{{ playbook_dir }}/services/applications/{{ app }}"
+    app_dir: "{{ infraflow_root }}/{{ app }}"
+    app_def: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml }}"
+
+- name: Set the address of {{ app }}
+  ansible.builtin.set_fact:
+    app_fqdn: "{{ (app_def.subdomain ~ '.' ~ infraflow_domain) if app_def.subdomain is defined else '' }}"
+
+- name: Check the secrets of {{ app }}
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.vars', app ~ '_' ~ item, default='') | length > 0
+    fail_msg: "Add {{ app }}_{{ item }} to the secrets file (make secrets)."
+    quiet: true
+  loop: "{{ app_def.secrets | default([]) }}"
+
+- name: Create the folders of {{ app }}
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ app_dir }}", mode: "0755"}
+    - {path: "{{ app_dir }}/secrets", mode: "0700"}
+
+# Secret files are bind-mounted one by one, so the 0700 folder keeps them
+# from other host users while the container's own user can still read them.
+- name: Write the secrets of {{ app }}
+  ansible.builtin.copy:
+    dest: "{{ app_dir }}/secrets/{{ item }}"
+    content: "{{ lookup('ansible.builtin.vars', app ~ '_' ~ item) }}"
+    mode: "0444"
+  loop: "{{ app_def.secrets | default([]) }}"
+  no_log: true
+  register: app_secrets
+
+- name: Write the extra files of {{ app }}
+  ansible.builtin.template:
+    src: "{{ app_src }}/{{ item.src }}"
+    dest: "{{ app_dir }}/{{ item.dest }}"
+    mode: "{{ item.mode | default('0644') }}"
+  loop: "{{ app_def.files | default([]) }}"
+  no_log: true
+  register: app_files
+
+- name: Write the compose file of {{ app }}
+  ansible.builtin.template:
+    src: "{{ app_src }}/compose.yaml"
+    dest: "{{ app_dir }}/compose.yaml"
+    mode: "0644"
+
+- name: Run the own steps of {{ app }}
+  ansible.builtin.include_tasks: "{{ app_src }}/{{ app_def.tasks }}"
+  when: app_def.tasks is defined
+
+- name: Write the nginx site of {{ app }}
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/applications/nginx/site.conf.j2"
+    dest: "{{ infraflow_root }}/nginx/conf.d/{{ app }}.conf"
+    mode: "0644"
+  when: app_def.subdomain is defined
+  notify: Reload nginx
+
+- name: Start the application and wait until it is healthy, {{ app }}
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    state: present
+    # Changed secrets or files are read only at start, so recreate then.
+    recreate: "{{ 'always' if (app_secrets.changed or app_files.changed) else 'auto' }}"
+    wait: true
+    wait_timeout: "{{ app_def.wait_timeout | default(300) }}"
+  when: app_def.start | default(true)

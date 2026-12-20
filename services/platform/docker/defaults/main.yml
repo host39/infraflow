@@ -1,5 +1,0 @@
----
-# Install Docker Engine and the Compose plugin from Docker's repository.
-# CI runners already have Docker and turn this off.
-docker_install: true
-docker_repo: https://download.docker.com/linux

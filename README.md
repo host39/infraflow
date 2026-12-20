@@ -34,21 +34,28 @@ server, so every machine can be rebuilt from the same files.
 
 <div align="center">
 
-## Get Started
+## Start Here
 
-| Step | Where |
+| Step | What to do |
 | --- | --- |
-| See what the example lab runs | [Interactive diagram](https://host39.github.io/infraflow/), or `docs/diagram.html` from a clone |
-| Deploy it, from an empty server to Nextcloud | [Getting Started](docs/GETTING-STARTED.md) |
-| Add applications and machines | [Adding Services](docs/ADDING-SERVICES.md) |
+| 1. Read [`main.yml`](main.yml) | Every machine and every step, in the order it happens; each step names the file that does it |
+| 2. Edit [`labs/<machine>/lab.yml`](labs/server-1/lab.yml) | Every setting of that machine; [`labs/common.yml`](labs/common.yml) holds the shared ones |
+| 3. Run `make plan`, then `make deploy` | See what would change on the machine, then change it |
 
 </div>
 
 ```sh
-make setup      # Ansible, linters and pinned tools on the deployer
-make secrets    # encrypted secrets in ~/.config/infraflow, never in git
-make deploy     # build or update every machine (LAB=<name> for one)
+make setup                  # Ansible, linters and pinned tools on the deployer
+make secrets                # encrypted secrets in ~/.config/infraflow, never in git
+make steps                  # every task of main.yml, in order
+make plan LAB=server-1      # what would change on server-1, changing nothing
+make deploy LAB=server-1    # do it (TAGS=firewall for one step)
 ```
+
+The [interactive diagram](https://host39.github.io/infraflow/) (or
+`docs/diagram.html` from a clone) shows the result, and
+[Getting Started](docs/GETTING-STARTED.md) goes from an empty server to
+Nextcloud.
 
 Every service listens only on the server's tailnet address. The host runs
 the operating system, SSH, the firewall, Tailscale and Docker; nginx, lego

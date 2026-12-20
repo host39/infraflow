@@ -1,12 +1,19 @@
 ---
-# The operating system on every machine, server or client: name, clock,
-# language, packages and automatic security updates.
+# System, on every machine. What it does:
+#   - installs the packages the deploy needs and the shell tools in
+#     system_tools and system_extra_packages (labs/common.yml, lab.yml)
+#   - installs CPU microcode updates on real hardware
+#   - turns on automatic security updates (unattended-upgrades, daily)
+#   - sets the hostname, time zone, clock sync and language
 - name: Install the base packages and tools
   ansible.builtin.apt:
-    name: "{{ system_packages + system_tools + system_extra_packages }}"
+    name: "{{ needed + system_tools + system_extra_packages }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
+  vars:
+    needed: [ca-certificates, curl, gnupg, unattended-upgrades, apt-listchanges, apparmor,
+             apparmor-utils, locales]
 
 - name: Install CPU microcode updates
   ansible.builtin.apt:
