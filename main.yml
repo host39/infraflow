@@ -91,7 +91,8 @@
     - name: Show the public DNS record
       ansible.builtin.debug:
         msg: >-
-          Public DNS for the lab: *.{{ infraflow_domain }} A {{ infraflow_listen_address | default('<tailnet address of ' ~ inventory_hostname ~ '>') }}
+          Public DNS for the lab: *.{{ infraflow_domain }} A
+          {{ infraflow_listen_address | default('<tailnet address of ' ~ inventory_hostname ~ '>') }}
           (docs/DNS-PROVIDERS.md). Only tailnet devices can reach that address.
       tags: [always]
 
