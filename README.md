@@ -20,13 +20,15 @@ single nginx entry point, a real wildcard certificate, and Nextcloud as the
 first application. Everything is reachable only over your Tailscale tailnet;
 nothing listens on the internet.
 
-<p align="center">
-  <img src="docs/infrastructure.svg" alt="Diagram: laptop-1 reaches server-1 over the tailnet; nginx routes cloud.lab.example.com to Nextcloud with PostgreSQL and Valkey; the server reaches Let's Encrypt, the DNS provider, Tailscale and image registries outbound only" width="100%">
-</p>
+**[Open the interactive diagram](https://host39.github.io/infraflow/)**
+shows every machine, what runs on the host and what runs in Docker, and how
+the parts talk to each other. Click a part to see what it is, its ports and
+its connections; filter by kind of traffic. Offline, open
+[`docs/diagram.html`](docs/diagram.html) from a clone in any browser.
 
-The diagram is drawn from `labs/` and `services/` by `make diagram`, and CI
-fails when it is out of date. It grows with the lab: more machines stack
-down, more applications fill the server's columns.
+The diagram is built from `labs/` and `services/` by `make diagram`, and CI
+fails when it is out of date. It grows with the lab: more machines and
+applications add panels and columns.
 
 ## Features
 
@@ -64,7 +66,7 @@ services/                 everything the lab runs
     system/ ssh/ firewall/ tailscale/ docker/ desktop/
   applications/           what runs in Docker (Compose + service.yml)
     lego/ nginx/ nextcloud/
-docs/                     guides, this diagram, the brand icon
+docs/                     guides, the diagram, logos, the brand icon
 ci/                       checks, the deploy test, the diagram generator
 ```
 
@@ -83,7 +85,7 @@ services:
 ## What Runs Where
 
 On each server, a few things run directly on the host and everything else
-runs in Docker containers, as the dashed box in the diagram shows.
+runs in Docker containers, as the Host and Docker areas in the diagram show.
 
 | Where | What | Why there |
 | --- | --- | --- |

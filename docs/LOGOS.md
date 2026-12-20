@@ -1,10 +1,10 @@
 # Logos
 
-The infrastructure diagram shows the logos of the products it runs, so each
+The interactive diagram shows the logos of the products it runs, so each
 box is easy to recognize. The drawings come from
 [Simple Icons](https://simpleicons.org) 16.41.0, whose icon data is released
 under [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md).
-They are kept unchanged in [`ci/logos/`](../ci/logos) and drawn in each
+They are kept unchanged in [`docs/logos/`](logos) and drawn in each
 brand's own color.
 
 The logos are trademarks of their owners. They appear here only to name
@@ -25,7 +25,7 @@ does not fit an MIT repository, so the diagram draws a padlock instead.
 Valkey, lego and the DNS providers have no logo in Simple Icons and get a
 plain symbol.
 
-To add a logo, copy its SVG from the `simple-icons` package into `ci/logos/`
+To add a logo, copy its SVG from the `simple-icons` package into `docs/logos/`
 under the name the diagram uses (the application's folder name, or
 `docker`, `nginx`, `tailscale`), check its license and guidelines, and add a
 row here.

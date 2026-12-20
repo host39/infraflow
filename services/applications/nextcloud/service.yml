@@ -2,6 +2,7 @@
 # Nextcloud: files, calendars and contacts, with PostgreSQL and Valkey.
 # How a service folder works: docs/ADDING-SERVICES.md
 name: Nextcloud
+about: Files, calendars and contacts, with PostgreSQL and Valkey on a network of their own.
 subdomain: cloud
 # nginx forwards to this network alias and port on the edge network.
 upstream: nextcloud:80

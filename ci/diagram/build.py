@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Build the interactive infrastructure diagram (one HTML file).
+
+Reads the labs (labs/<name>/lab.yml: each machine and what it runs,
+labs/common/settings.yml: the shared settings) and each application's
+service.yml and compose.yaml, so the diagram always matches the
+configuration. It writes a model of the machines, what runs where and every
+connection between them into page.html, which draws it in the browser.
+
+The page is self-contained: no fonts, scripts or images from elsewhere, so
+it works offline and from a file.
+
+Usage: build.py [LABS_DIR [APPLICATIONS_DIR]] > diagram.html
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
+DOCS = "https://github.com/host39/infraflow/blob/main/"
+
+# Product logos from Simple Icons (docs/LOGOS.md): the path and brand color.
+LOGOS = {path.stem: re.search(r' d="([^"]+)"', path.read_text()).group(1)
+         for path in sorted((REPO / "docs" / "logos").glob("*.svg"))}
+
+# What each kind of connection is; the page offers a filter for each.
+TRAFFIC = {
+    "tailnet": "Tailnet Traffic",
+    "route": "nginx Routes",
+    "internal": "Inside a Machine",
+    "cert": "Certificates",
+    "dns": "DNS",
+    "tailscale": "Tailscale Login",
+    "registry": "Image Pulls",
+    "packages": "Package Updates",
+}
+
+# The internet services machines reach, outbound only.
+OUTSIDE = {
+    "letsencrypt": ("Let's Encrypt", "lock", "Certificate Authority",
+                    "The certificate authority. lego asks it for the lab's wildcard certificate and proves "
+                    "control of the domain with a DNS record.", "docs/DNS-PROVIDERS.md"),
+    "dnsprovider": ("DNS Provider", "dns", "Wildcard Record, Challenge Records",
+                    "Holds the lab's public wildcard record, which points at the server's tailnet address, "
+                    "and the temporary challenge records lego writes.", "docs/DNS-PROVIDERS.md"),
+    "coordination": ("Tailscale Coordination", "tailscale", "Sign-In and Keys",
+                     "Hosted Tailscale: signs machines in and hands out keys. Traffic between machines goes "
+                     "directly, encrypted with WireGuard.", "docs/TAILSCALE.md"),
+    "registries": ("Image Registries", "docker", "Pinned Container Images",
+                   "Docker Hub and other registries. Every image is pinned by digest, and Dependabot proposes "
+                   "updates after a 7-day cooldown.", "docs/UPDATES.md"),
+    "repositories": ("Package Repositories", "globe", "Debian and Vendor apt Repositories",
+                     "Debian and the vendor apt repositories (Docker, Tailscale, VSCodium). Security updates "
+                     "install by themselves every day.", "docs/UPDATES.md"),
+}
+
+# Platform services as they show on a machine's host.
+HOST = {
+    "system": ("System Basics", "refresh", "Hostname, time zone, locale, clock sync, CPU microcode, common "
+               "shell tools and automatic security updates.", "docs/MACHINE-SETUP.md"),
+    "ssh": ("SSH", "key", None, "docs/MACHINE-SETUP.md"),
+    "firewall": ("nftables Firewall", "shield", None, "docs/MACHINE-SETUP.md"),
+    "tailscale": ("Tailscale", "tailscale", "Joins the tailnet. Its address is the only one the lab's "
+                  "services listen on.", "docs/TAILSCALE.md"),
+    "docker": ("Docker Engine", "docker", "Runs every container. Applications reach each other only over "
+               "their own networks and the edge network in front of nginx.", "docs/ADDING-SERVICES.md"),
+    "desktop": ("KDE Plasma", "desktop", None, "docs/MACHINE-SETUP.md"),
+}
+
+ABOUT = {
+    ("ssh", "server"): ("Keys only, no root login, allowed users only, post-quantum key exchange.",
+                        ["22/tcp, on the tailnet (and the LAN until the first deploy)"]),
+    ("ssh", "client"): ("An SSH entry for each server, by its tailnet name. The keys stay yours.", []),
+    ("firewall", "server"): ("Inbound only on the tailnet, plus Tailscale's own port. Packets for the "
+                             "tailnet address that arrive from the LAN are dropped.", []),
+    ("firewall", "client"): ("Inbound only what the laptop asked for, plus KDE Connect when it is on.", []),
+    ("tailscale", "server"): (None, ["41641/udp, direct connections"]),
+    ("tailscale", "client"): (None, ["41641/udp, direct connections"]),
+}
+
+PORTS = {"database": {"postgres": "5432/tcp", "mariadb": "3306/tcp", "mysql": "3306/tcp"},
+         "cache": {"valkey": "6379/tcp", "redis": "6379/tcp"}}
+ROLE_ABOUT = {
+    "app": "The application itself.",
+    "worker": "Background jobs for the application.",
+    "database": "The application's own database, on a network with no route out.",
+    "cache": "The application's cache, on a network with no route out.",
+}
+
+
+def load(path: Path) -> dict:
+    return (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
+
+
+def role(key: str, spec: dict) -> str:
+    image = spec.get("image", "").lower()
+    command = " ".join(map(str, [spec.get("entrypoint", ""), spec.get("command", "")])).lower()
+    if re.search(r"postgres|mariadb|mysql|mongo", image):
+        return "database"
+    if re.search(r"valkey|redis|memcached|keydb", image):
+        return "cache"
+    if re.search(r"cron|worker|queue|job", key + " " + command):
+        return "worker"
+    return "app"
+
+
+def short_image(image: str) -> str:
+    name = image.split("@")[0]
+    repo, _, tag = name.rpartition(":") if ":" in name.split("/")[-1] else (name, "", "")
+    return f"{repo.split('/')[-1]}:{tag}" if tag else repo.split("/")[-1]
+
+
+def port(kind: str, image: str) -> list[str]:
+    for word, value in PORTS.get(kind, {}).items():
+        if word in image:
+            return [f"{value}, inside the application's network"]
+    return []
+
+
+class Model:
+    def __init__(self, labs: Path, applications: Path):
+        self.labs, self.applications = labs, applications
+        self.settings = load(labs / "common" / "settings.yml")
+        self.domain = self.settings.get("infraflow_domain", "lab.example.com")
+        self.desktop = load(REPO / "services" / "platform" / "desktop" / "defaults" / "main.yml")
+        self.items: dict[str, dict] = {}
+        self.links: list[dict] = []
+        self.machines: list[dict] = []
+
+    def item(self, key: str, name: str, icon: str, about: str, where: str, machine: str | None = None,
+             ports: list[str] | None = None, docs: str | None = None, **extra) -> str:
+        self.items[key] = {"name": name, "icon": icon, "about": about, "where": where, "machine": machine,
+                           "ports": ports or [], "docs": DOCS + docs if docs else None, **extra}
+        return key
+
+    def link(self, source: str, target: str, kind: str, label: str) -> None:
+        self.links.append({"from": source, "to": target, "type": kind, "label": label})
+
+    def build(self) -> dict:
+        for key, (name, icon, note, about, docs) in OUTSIDE.items():
+            self.item(key, name, icon, about, "Internet, Outbound Only", docs=docs, note=note)
+        labs = {path.parent.name: load(path) for path in sorted(self.labs.glob("*/lab.yml"))}
+        servers = [name for name, lab in labs.items() if lab.get("kind") == "server"]
+        for name in servers:
+            self.server(name, labs[name])
+        for name, lab in labs.items():
+            if lab.get("kind") == "client":
+                self.client(name, lab, servers)
+        apps = sum(len(m["apps"]) for m in self.machines)
+        return {"domain": self.domain, "machines": self.machines, "outside": list(OUTSIDE),
+                "items": self.items, "links": self.links, "traffic": TRAFFIC, "logos": LOGOS,
+                "summary": f"{len(servers)} server{'s' * (len(servers) != 1)}, "
+                           f"{len(labs) - len(servers)} client{'s' * (len(labs) - len(servers) != 1)}, "
+                           f"{apps} application{'s' * (apps != 1)}"}
+
+    def host(self, machine: str, kind: str, platform: list[str]) -> list[str]:
+        parts = []
+        for service in platform:
+            if service not in HOST:
+                continue
+            name, icon, about, docs = HOST[service]
+            extra_about, ports = ABOUT.get((service, kind), (None, []))
+            if service == "ssh":
+                name = "SSH Server" if kind == "server" else "SSH Client"
+            if service == "desktop":
+                about = self.desktop_about(machine)
+            parts.append(self.item(f"{machine}:{service}", name, icon, extra_about or about,
+                                   "Host (Plain Linux)", machine, ports, docs))
+            if service == "system":
+                self.link(parts[-1], "repositories", "packages", "Security updates and packages")
+            if service == "tailscale":
+                self.link(parts[-1], "coordination", "tailscale", "Sign in, keys, peer addresses")
+        return parts
+
+    def desktop_about(self, machine: str) -> str:
+        lab = load(self.labs / machine / "lab.yml")
+        apps = (lab.get("settings") or {}).get("desktop_apps") or self.desktop.get("desktop_apps") or {}
+        names = {"firefox": "Firefox", "chromium": "Chromium", "thunderbird": "Thunderbird",
+                 "vlc": "VLC",
+                 "kdeconnect": "KDE Connect", "vscodium": "VSCodium", "flatpak": "Flatpak with Flathub",
+                 "dev_tools": "Developer Tools"}
+        on = [names.get(key, key) for key, value in apps.items() if value]
+        return "The KDE Plasma desktop with " + (", ".join(on) if on else "no extra apps") + "."
+
+    def server(self, name: str, lab: dict) -> None:
+        services = lab.get("services") or {}
+        platform, applications = services.get("platform") or [], services.get("applications") or []
+        host = self.host(name, "server", platform)
+        edge, apps = [], []
+        for key in applications:
+            definition = load(self.applications / key / "service.yml")
+            compose = yaml.safe_load(JINJA.sub("x", (self.applications / key / "compose.yaml").read_text()))
+            if "subdomain" in definition:
+                apps.append(self.application(name, key, definition, compose))
+            else:
+                edge.append(self.edge(name, key, definition, compose, host))
+        nginx = f"{name}:nginx"
+        if nginx in self.items:
+            for app in apps:
+                upstream = self.items[app]["upstream"]
+                target = next((c for c in self.items[app]["containers"]
+                               if upstream and self.items[c]["alias"] == upstream.split(":")[0]),
+                              self.items[app]["containers"][0])
+                self.link(nginx, target, "route", f"https://{self.items[app]['fqdn']} to {upstream}")
+            if f"{name}:lego" in self.items:
+                self.link(f"{name}:lego", nginx, "cert", "Writes the certificate nginx serves")
+        if f"{name}:docker" in self.items:
+            self.link(f"{name}:docker", "registries", "registry", "Pulls pinned images")
+        self.machines.append({"id": name, "kind": "server", "name": name, "meta": "Server · Debian 13",
+                              "host": host, "edge": edge, "apps": apps,
+                              "docs": DOCS + f"labs/{name}/lab.yml"})
+
+    def edge(self, machine: str, key: str, definition: dict, compose: dict, host: list[str]) -> str:
+        image = next(iter((compose.get("services") or {}).values()), {}).get("image", "")
+        if key == "nginx":
+            return self.item(f"{machine}:nginx", "Entry Point (nginx)", "nginx",
+                             definition.get("about", ""), "Docker", machine,
+                             ["443/tcp and 80/tcp, on the tailnet address only"],
+                             "services/applications/nginx/service.yml", image=short_image(image))
+        if key == "lego":
+            timer = self.item(f"{machine}:lego-timer", "Renewal Timer", "clock",
+                              "A systemd timer on the host. Once a day it starts the lego container, "
+                              "which renews the certificate when it is due, then reloads nginx.",
+                              "Host (Plain Linux)", machine, docs="services/applications/lego/service.yml")
+            host.append(timer)
+            item = self.item(f"{machine}:lego", "Certificates (lego)", "lock", definition.get("about", ""),
+                             "Docker", machine, ["None: runs for a few seconds, then exits"],
+                             "docs/DNS-PROVIDERS.md", image=short_image(image), fqdn=f"*.{self.domain}")
+            self.link(timer, item, "internal", "Starts it once a day")
+            self.link(item, "letsencrypt", "cert", "Orders and renews the wildcard certificate")
+            self.link(item, "dnsprovider", "dns", "Writes the challenge TXT record")
+            return item
+        return self.item(f"{machine}:{key}", definition.get("name", key), "box", definition.get("about", ""),
+                         "Docker", machine, docs=f"services/applications/{key}/service.yml",
+                         image=short_image(image))
+
+    def application(self, machine: str, key: str, definition: dict, compose: dict) -> str:
+        fqdn = f"{definition['subdomain']}.{self.domain}"
+        upstream = definition.get("upstream")
+        containers = []
+        specs = compose.get("services") or {}
+        for name, spec in specs.items():
+            kind = role(name, spec)
+            networks = spec.get("networks") or {}
+            aliases = (networks.get("edge") or {}).get("aliases", []) if isinstance(networks, dict) else []
+            image = spec.get("image", "")
+            ports = port(kind, image)
+            if upstream and upstream.split(":")[0] in aliases:
+                ports = [f"{upstream.split(':')[1]}/tcp, on the edge network for nginx"]
+            containers.append(self.item(f"{machine}:{key}:{name}", name, kind, ROLE_ABOUT[kind], "Docker", machine,
+                                        ports, f"services/applications/{key}/compose.yaml",
+                                        image=short_image(image), role=kind,
+                                        alias=aliases[0] if aliases else name))
+        for name, spec in specs.items():
+            depends = spec.get("depends_on") or []
+            for target in (depends if isinstance(depends, list) else depends.keys()):
+                if target in specs:
+                    self.link(f"{machine}:{key}:{name}", f"{machine}:{key}:{target}", "internal", "Depends on")
+        return self.item(f"{machine}:{key}", definition.get("name", key), key if key in LOGOS else "box",
+                         definition.get("about", ""), "Docker", machine,
+                         docs=f"services/applications/{key}/service.yml",
+                         fqdn=fqdn, upstream=upstream, containers=containers)
+
+    def client(self, name: str, lab: dict, servers: list[str]) -> None:
+        platform = (lab.get("services") or {}).get("platform") or []
+        host = self.host(name, "client", platform)
+        machine = self.item(name, name, "laptop", "A client on the tailnet. It opens the lab's applications "
+                            "in a browser and reaches the servers over SSH.", "Tailnet Client", name,
+                            docs=f"labs/{name}/lab.yml")
+        for server in servers:
+            if f"{server}:nginx" in self.items:
+                self.link(machine, f"{server}:nginx", "tailnet", f"HTTPS to *.{self.domain}")
+            if f"{server}:ssh" in self.items:
+                self.link(machine, f"{server}:ssh", "tailnet", "SSH over the tailnet")
+        self.link(machine, "dnsprovider", "dns", f"Looks up *.{self.domain}")
+        self.machines.append({"id": name, "kind": "client", "name": name,
+                              "meta": "Client" + (" · KDE Plasma" if "desktop" in platform else ""),
+                              "host": host, "edge": [], "apps": [], "docs": DOCS + f"labs/{name}/lab.yml"})
+
+
+def main() -> None:
+    labs = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "labs"
+    applications = Path(sys.argv[2]) if len(sys.argv) > 2 else REPO / "services" / "applications"
+    model = Model(labs, applications).build()
+    data = json.dumps(model, indent=1, sort_keys=True).replace("</", "<\\/")
+    sys.stdout.write((HERE / "page.html").read_text().replace("/*MODEL*/null", data))
+
+
+if __name__ == "__main__":
+    main()
