@@ -75,8 +75,9 @@ ssh-keygen -t ed25519         # without one; set a passphrase
 
 ## Firewall
 
-Every machine gets its own nftables rules, inbound only; outbound stays
-open. Every machine accepts replies to its own traffic, loopback, ICMP and
+Every machine gets its own nftables rules. Outbound is limited too, to the
+kinds of traffic in `firewall_allow_out`
+([security hardening](SECURITY-HARDENING.md#firewall)). Every machine accepts replies to its own traffic, loopback, ICMP and
 Tailscale's direct-connection port (41641/udp); everything else is dropped
 unless its `lab.yml` opens it:
 

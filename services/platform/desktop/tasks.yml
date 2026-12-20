@@ -4,6 +4,8 @@
 #     screen, NetworkManager and each of desktop_features that is on
 #   - installs each app in desktop_apps that is on, from Debian
 #   - adds Flathub, and VSCodium's apt repository with its extensions
+#   - locks the screen after desktop_lock_minutes idle and on resume
+#   - denies every Flatpak app the folders in desktop_flatpak_deny
 # Every setting is in the machine's lab.yml.
 - name: Set up KDE Plasma
   ansible.builtin.include_tasks: kde.yml
@@ -61,3 +63,24 @@
       register: desktop_extension
       changed_when: "'already installed' not in desktop_extension.stdout"
       loop: "{{ desktop_vscodium_extensions }}"
+
+- name: Lock the screen when idle and on resume
+  ansible.builtin.copy:
+    dest: /etc/xdg/kscreenlockerrc
+    content: |
+      # Written by Infraflow: services/platform/desktop/tasks.yml
+      [Daemon]
+      Autolock=true
+      LockOnResume=true
+      Timeout={{ desktop_lock_minutes }}
+    mode: "0644"
+  when: desktop_environment == 'kde'
+
+- name: Keep Flatpak apps away from the whole file system
+  community.general.ini_file:
+    path: /var/lib/flatpak/overrides/global
+    section: Context
+    option: filesystems
+    value: "{{ desktop_flatpak_deny | map('regex_replace', '^', '!') | join(';') }};"
+    mode: "0644"
+  when: desktop_apps.flatpak | default(false) and desktop_flatpak_deny | length > 0

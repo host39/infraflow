@@ -41,6 +41,8 @@ infraflow_listen_address: 127.0.0.1
 system_hostname: ""
 system_ntp: false
 docker_install: false
+hardening_auto_reboot: false
+hardening_disabled_services: []
 lego_acme_server: https://pebble:14000/dir
 lego_dns_provider: exec
 lego_networks: [acme-test]
@@ -83,5 +85,8 @@ echo "== Nextcloud uses PostgreSQL and Valkey"
 occ=(sudo docker compose --project-directory /srv/infraflow/nextcloud exec -T -u www-data app php occ)
 "${occ[@]}" config:system:get dbtype | grep -qx pgsql
 "${occ[@]}" config:system:get memcache.locking | grep -q Redis
+
+echo "== Lynis audit of the deployed machine"
+sudo lynis audit system --quick --no-colors --no-log | grep -E "Hardening index|Warnings" || true
 
 echo "All checks passed."

@@ -7,8 +7,19 @@ PubkeyAuthentication yes
 AuthenticationMethods publickey
 PermitEmptyPasswords no
 X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding {{ 'yes' if ssh_allow_forwarding else 'no' }}
+AllowStreamLocalForwarding no
+PermitTunnel no
+PermitUserEnvironment no
 MaxAuthTries 3
-LoginGraceTime 30
+MaxSessions 4
+LoginGraceTime 20
+ClientAliveInterval 300
+ClientAliveCountMax 2
+# Clients that fail to log in are shut out for a while, longer each time
+# (OpenSSH's built-in penalties; fail2ban adds nothing on top).
+PerSourcePenalties yes
 {% if ssh_allow_users | select | list %}
 AllowUsers {{ ssh_allow_users | select | join(' ') }}
 {% endif %}

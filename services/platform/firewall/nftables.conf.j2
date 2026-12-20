@@ -2,7 +2,20 @@
 # {{ ansible_managed }}
 # The firewall of {{ inventory_hostname }}, from the firewall_* settings in
 # labs/{{ inventory_hostname }}/lab.yml and labs/common.yml. Only the infraflow
-# table is managed here; Docker keeps its own rules.
+# table is managed here; Docker keeps its own rules, and containers' own
+# traffic is Docker's forward path, not the output chain below.
+{% set allow = {
+  'web': ['tcp dport { 80, 443 }', 'udp dport 443'],
+  'dns': ['udp dport 53', 'tcp dport { 53, 853 }'],
+  'ntp': ['udp dport 123'],
+  'tailscale': ['udp sport 41641', 'udp dport 3478'],
+  'ssh': ['tcp dport 22'],
+  'mail': ['tcp dport { 465, 587, 993 }'],
+  'mdns': ['udp dport 5353'],
+  'printing': ['tcp dport { 631, 9100 }'],
+  'kdeconnect': ['tcp dport 1714-1764', 'udp dport 1714-1764'],
+  'calls': ['udp dport 1024-65535'],
+} %}
 table inet infraflow
 delete table inet infraflow
 
@@ -20,16 +33,38 @@ table inet infraflow {
     iif lo accept
     meta l4proto { icmp, ipv6-icmp } accept
     udp dport 41641 accept comment "Tailscale direct connections"
+    udp sport 67 udp dport 68 accept comment "DHCP"
+    udp sport 547 udp dport 546 accept comment "DHCPv6"
+{% if 'mdns' in firewall_allow_out %}
+    udp dport 5353 accept comment "mDNS answers"
+{% endif %}
 {% for rule in firewall_tailnet_ports %}
     iifname "tailscale0" {{ rule.proto }} dport {{ rule.port }} accept
 {% endfor %}
 {% if firewall_ssh_from_lan %}
-    tcp dport 22 accept comment "SSH from the LAN"
+    tcp dport 22 ct state new limit rate 10/minute burst 20 packets accept comment "SSH from the LAN, rate limited"
 {% endif %}
 {% for rule in firewall_lan_ports %}
     {{ rule.proto }} dport {{ rule.port }} accept
 {% endfor %}
 {% for line in firewall_extra_rules %}
+    {{ line }}
+{% endfor %}
+  }
+
+  chain output {
+    type filter hook output priority filter; policy {{ firewall_outbound }};
+    ct state established,related accept
+    oif lo accept
+    oifname "tailscale0" accept comment "Anything to your own tailnet"
+    meta l4proto { icmp, ipv6-icmp } accept
+    udp dport { 67, 547 } accept comment "DHCP"
+{% for name in firewall_allow_out %}
+{%   for rule in allow[name] %}
+    {{ rule }} accept comment "{{ name }}"
+{%   endfor %}
+{% endfor %}
+{% for line in firewall_extra_out_rules %}
     {{ line }}
 {% endfor %}
   }

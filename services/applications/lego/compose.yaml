@@ -15,6 +15,7 @@ services:
       LEGO_PATH: /data
       LEGO_LOG_FORMAT: text
     cap_drop: [ALL]
+    read_only: true
     security_opt: ["no-new-privileges:true"]
     volumes:
       - "./data:/data"

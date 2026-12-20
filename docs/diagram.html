@@ -209,11 +209,20 @@ const MODEL = {
    "where": "Host (Plain Linux)"
   },
   "laptop-1:firewall": {
-   "about": "Inbound only what the laptop asked for, plus KDE Connect when it is on.",
+   "about": "Inbound only what the laptop asked for, such as KDE Connect. Outbound only the kinds of traffic a laptop needs.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
    "icon": "shield",
    "machine": "laptop-1",
    "name": "nftables Firewall",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "laptop-1:hardening": {
+   "about": "Security updates, kernel settings, AppArmor, the audit log, unused services masked, Lynis.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/SECURITY-HARDENING.md",
+   "icon": "shield",
+   "machine": "laptop-1",
+   "name": "Hardening",
    "ports": [],
    "where": "Host (Plain Linux)"
   },
@@ -286,11 +295,20 @@ const MODEL = {
    "where": "Host (Plain Linux)"
   },
   "server-1:firewall": {
-   "about": "Inbound only on the tailnet, plus Tailscale's own port. Packets for the tailnet address that arrive from the LAN are dropped.",
+   "about": "Inbound only on the tailnet, plus Tailscale's own port. Packets for the tailnet address that arrive from the LAN are dropped. Outbound only web, DNS, NTP and Tailscale.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
    "icon": "shield",
    "machine": "server-1",
    "name": "nftables Firewall",
+   "ports": [],
+   "where": "Host (Plain Linux)"
+  },
+  "server-1:hardening": {
+   "about": "Security updates, kernel settings, AppArmor, the audit log, unused services masked, Lynis.",
+   "docs": "https://github.com/host39/infraflow/blob/main/docs/SECURITY-HARDENING.md",
+   "icon": "shield",
+   "machine": "server-1",
+   "name": "Hardening",
    "ports": [],
    "where": "Host (Plain Linux)"
   },
@@ -548,6 +566,7 @@ const MODEL = {
    ],
    "host": [
     "server-1:system",
+    "server-1:hardening",
     "server-1:ssh",
     "server-1:firewall",
     "server-1:tailscale",
@@ -565,6 +584,7 @@ const MODEL = {
    "edge": [],
    "host": [
     "laptop-1:system",
+    "laptop-1:hardening",
     "laptop-1:ssh",
     "laptop-1:firewall",
     "laptop-1:tailscale",

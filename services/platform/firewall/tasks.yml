@@ -4,7 +4,9 @@
 #   - installs nftables and writes /etc/nftables.conf from nftables.conf.j2,
 #     using the firewall_* settings of the machine's lab.yml
 #   - reloads the rules when they changed, and starts them at every boot
-# Inbound is dropped unless a setting opens it; outbound stays open.
+# Inbound is dropped unless a setting opens it. Outbound from the host is
+# dropped too (firewall_outbound: drop) except the kinds of traffic listed
+# in firewall_allow_out; the tailnet is always allowed.
 - name: Check that SSH stays reachable
   ansible.builtin.assert:
     that: >-
@@ -16,6 +18,17 @@
   when:
     - "'servers' in group_names"
     - ansible_connection | default('ssh') == 'ssh'
+
+- name: Check the outbound settings
+  ansible.builtin.assert:
+    that:
+      - firewall_outbound in ['drop', 'accept']
+      - firewall_allow_out | difference(known) | length == 0
+    fail_msg: >-
+      firewall_outbound is drop or accept; firewall_allow_out takes {{ known | join(', ') }}
+      (docs/SECURITY-HARDENING.md).
+  vars:
+    known: [web, dns, ntp, tailscale, ssh, mail, mdns, printing, kdeconnect, calls]
 
 - name: Install nftables
   ansible.builtin.apt:

@@ -5,7 +5,7 @@ export INFRAFLOW_HOME
 export SOPS_AGE_KEY_FILE ?= $(INFRAFLOW_HOME)/age.key
 export PATH := $(CURDIR)/.cache/bin:$(PATH)
 
-.PHONY: help setup secrets steps plan deploy check lint leaks images diagram diagram-check test
+.PHONY: help setup secrets steps plan deploy audit check lint leaks images diagram diagram-check test
 
 help: ## Show the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ plan: ## Show what a deploy would change on the machines, changing nothing (LAB=
 
 deploy: ## Build or update the machines in main.yml (LAB=<name> for one, TAGS=<step> for one step)
 	$(PLAYBOOK) $(ARGS)
+
+audit: ## Run a Lynis security audit on the machines and show its findings (LAB=<name> for one)
+	ansible $(or $(LAB),all) --become $(if $(filter 1,$(ASK_SUDO)),--ask-become-pass) -m ansible.builtin.command -a "lynis audit system --quick --no-colors"
 
 check: lint leaks diagram-check ## Run the checks CI runs, except the image scan and the test
 

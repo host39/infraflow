@@ -64,6 +64,8 @@ OUTSIDE = {
 HOST = {
     "system": ("System Basics", "refresh", "Hostname, time zone, locale, clock sync, CPU microcode, common "
                "shell tools and automatic security updates.", "docs/MACHINE-SETUP.md"),
+    "hardening": ("Hardening", "shield", "Security updates, kernel settings, AppArmor, the audit log, unused "
+                  "services masked, Lynis.", "docs/SECURITY-HARDENING.md"),
     "ssh": ("SSH", "key", None, "docs/MACHINE-SETUP.md"),
     "firewall": ("nftables Firewall", "shield", None, "docs/MACHINE-SETUP.md"),
     "tailscale": ("Tailscale", "tailscale", "Joins the tailnet. Its address is the only one the lab's "
@@ -78,8 +80,10 @@ ABOUT = {
                         ["22/tcp, on the tailnet (and the LAN until the first deploy)"]),
     ("ssh", "client"): ("An SSH entry for each server, by its tailnet name. The keys stay yours.", []),
     ("firewall", "server"): ("Inbound only on the tailnet, plus Tailscale's own port. Packets for the "
-                             "tailnet address that arrive from the LAN are dropped.", []),
-    ("firewall", "client"): ("Inbound only what the laptop asked for, plus KDE Connect when it is on.", []),
+                             "tailnet address that arrive from the LAN are dropped. Outbound only web, DNS, NTP and "
+                             "Tailscale.", []),
+    ("firewall", "client"): ("Inbound only what the laptop asked for, such as KDE Connect. Outbound only the kinds "
+                             "of traffic a laptop needs.", []),
     ("tailscale", "server"): (None, ["41641/udp, direct connections"]),
     ("tailscale", "client"): (None, ["41641/udp, direct connections"]),
 }
