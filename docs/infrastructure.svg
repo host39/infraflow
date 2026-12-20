@@ -8,7 +8,7 @@
 </defs>
 <rect x="0" y="0" width="1560" height="860" rx="0" class="bg"/>
 <text x="32" y="52" class="title" text-anchor="start">infraflow</text>
-<text x="32" y="80" class="sub" text-anchor="start">lab.example.com · 1 server, 1 client · 1 application</text>
+<text x="32" y="80" class="sub" text-anchor="start">lab.example.com · 1 server, 1 client · 3 applications</text>
 <rect x="32" y="112" width="1096" height="656" rx="18" class="region"/>
 <text x="52" y="140" class="region-label" text-anchor="start">Tailscale Tailnet</text>
 <text x="182" y="140" class="region-note" text-anchor="start">The Only Way In: Every Listener Is on a Tailnet Address</text>

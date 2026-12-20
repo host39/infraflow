@@ -39,18 +39,18 @@ down, more applications fill the server's columns.
   (like certbot) that requests the certificate and proves you own the domain
   with a temporary DNS record; nginx then serves it.
   Cloudflare works out of the box; other providers in
-  [DNS providers](docs/dns-providers.md).
+  [DNS providers](docs/DNS-PROVIDERS.md).
 - **Modern TLS**: TLS 1.3 preferred, hybrid post-quantum key exchange
   (X25519MLKEM768), HSTS, and no answer at all for names the lab does not serve.
 - **No secrets in git, not even encrypted**: SOPS and age keep them on the
-  deployer ([secrets](docs/secrets.md)).
+  deployer ([secrets](docs/SECRETS.md)).
 - **Pinned and slow on purpose**: images pinned by digest, tools by checksum,
   and updates wait 7 days after release unless they fix a security issue
-  ([updates](docs/updates.md)).
+  ([updates](docs/UPDATES.md)).
 - **Tested for real**: CI deploys the whole stack onto a fresh machine with a
   test certificate authority, twice, and the second run must change nothing.
 - **Leak checks**: gitleaks, a placeholder check and your own denylist keep
-  real names out of the repository ([leak prevention](docs/leak-prevention.md)).
+  real names out of the repository ([leak prevention](docs/LEAK-PREVENTION.md)).
 
 ## How It Is Organized
 
@@ -61,9 +61,9 @@ labs/                     one folder per machine
   laptop-1/lab.yml        the client
 services/                 everything the lab runs
   platform/               what every server needs (Ansible roles)
-    system/ tailscale/ docker/ lego/ nginx/
-  applications/           what people use (Compose + service.yml)
-    nextcloud/
+    system/ tailscale/ docker/
+  applications/           what runs in Docker (Compose + service.yml)
+    lego/ nginx/ nextcloud/
 docs/                     guides, this diagram, the brand icon
 ci/                       checks, the deploy test, the diagram generator
 ```
@@ -76,8 +76,8 @@ connection:
   host: 192.0.2.10
   user: admin
 services:
-  platform: [system, tailscale, docker, lego, nginx]
-  applications: [nextcloud]
+  platform: [system, tailscale, docker]
+  applications: [lego, nginx, nextcloud]
 ```
 
 ## What Runs Where
@@ -97,7 +97,7 @@ runs in Docker containers, as the dashed box in the diagram shows.
 
 ## Get Started
 
-[Getting started](docs/getting-started.md) goes from an empty Debian 13 server
+[Getting started](docs/GETTING-STARTED.md) goes from an empty Debian 13 server
 to Nextcloud at `https://cloud.lab.example.com`:
 
 ```sh
@@ -106,20 +106,20 @@ make secrets    # encrypted secrets in ~/.config/infraflow
 make deploy     # build or update every server (LAB=<name> for one)
 ```
 
-Then add more: [adding services and machines](docs/adding-services.md).
+Then add more: [adding services and machines](docs/ADDING-SERVICES.md).
 
 ## Docs
 
 | Guide | Covers |
 | --- | --- |
-| [Getting Started](docs/getting-started.md) | First deploy, step by step |
-| [DNS Providers](docs/dns-providers.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
-| [Tailscale](docs/tailscale.md) | Tailnet policy, auth keys, clients |
-| [Secrets](docs/secrets.md) | Where secrets live and how they reach the server |
-| [Adding Services and Machines](docs/adding-services.md) | New applications, new machines, platform services |
-| [Updates](docs/updates.md) | Dependabot, cooldowns, vulnerability scans |
-| [Leak Prevention](docs/leak-prevention.md) | Placeholders, checks, what to do after a leak |
-| [Logos](docs/logos.md) | Where the diagram's product logos come from |
+| [Getting Started](docs/GETTING-STARTED.md) | First deploy, step by step |
+| [DNS Providers](docs/DNS-PROVIDERS.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
+| [Tailscale](docs/TAILSCALE.md) | Tailnet policy, auth keys, clients |
+| [Secrets](docs/SECRETS.md) | Where secrets live and how they reach the server |
+| [Adding Services and Machines](docs/ADDING-SERVICES.md) | New applications, new machines, platform services |
+| [Updates](docs/UPDATES.md) | Dependabot, cooldowns, vulnerability scans |
+| [Leak Prevention](docs/LEAK-PREVENTION.md) | Placeholders, checks, what to do after a leak |
+| [Logos](docs/LOGOS.md) | Where the diagram's product logos come from |
 
 ## Checks
 

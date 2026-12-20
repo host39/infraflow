@@ -1,0 +1,9 @@
+---
+# nginx: the entry point. It holds the wildcard certificate from lego and
+# forwards each application's name to that application on the edge network.
+# How a service folder works: docs/ADDING-SERVICES.md
+name: Entry Point (nginx)
+# Deploy after lego (10), before the applications it serves (default 50).
+order: 20
+# Writes one site per application with a subdomain (tasks.yml).
+tasks: tasks.yml

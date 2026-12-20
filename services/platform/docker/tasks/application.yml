@@ -7,7 +7,7 @@
     app_name: "{{ app.key }}"
     app_def: "{{ app.value }}"
     app_dir: "{{ infraflow_root }}/{{ app.key }}"
-    app_fqdn: "{{ app.value.subdomain }}.{{ infraflow_domain }}"
+    app_fqdn: "{{ (app.value.subdomain ~ '.' ~ infraflow_domain) if app.value.subdomain is defined else '' }}"
 
 - name: Check the secrets of {{ app_name }}
   ansible.builtin.assert:
@@ -51,7 +51,12 @@
     dest: "{{ app_dir }}/compose.yaml"
     mode: "0644"
 
+- name: Run the extra deploy steps of {{ app_name }}
+  ansible.builtin.include_tasks: "{{ infraflow_applications_dir }}/{{ app_name }}/{{ app_def.tasks }}"
+  when: app_def.tasks is defined
+
 - name: Start the application and wait until it is healthy, {{ app_name }}
+  when: app_def.start | default(true)
   community.docker.docker_compose_v2:
     project_src: "{{ app_dir }}"
     state: present

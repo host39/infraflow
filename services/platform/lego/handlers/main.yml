@@ -1,7 +1,0 @@
----
-# Handlers run at the end of the play, after the nginx service has started.
-- name: Reload nginx for the new certificate
-  ansible.builtin.command:
-    cmd: docker compose exec -T nginx nginx -s reload
-    chdir: "{{ infraflow_root }}/nginx"
-  changed_when: true
