@@ -70,6 +70,8 @@ HOST = {
     "firewall": ("nftables Firewall", "shield", None, "docs/MACHINE-SETUP.md"),
     "tailscale": ("Tailscale", "tailscale", "Joins the tailnet. Its address is the only one the lab's "
                   "services listen on.", "docs/TAILSCALE.md"),
+    "startup": ("Start Order", "clock", "Starts the applications one after another at boot, nginx first, and stops "
+                "them cleanly at shutdown.", "docs/ARCHITECTURE.md"),
     "docker": ("Docker Engine", "docker", "Runs every container. Applications reach each other only over "
                "their own networks and the edge network in front of nginx.", "docs/ADDING-SERVICES.md"),
     "desktop": ("KDE Plasma", "desktop", None, "docs/MACHINE-SETUP.md"),
@@ -159,12 +161,14 @@ class Model:
         for name, lab in labs.items():
             if self.kinds.get(name) == "client":
                 self.client(name, lab, servers)
-        apps = sum(len(m["apps"]) for m in self.machines)
+        apps = [self.items[app] for m in self.machines for app in m["apps"]]
+        off = sum("off" in app for app in apps)
+        on = len(apps) - off
         return {"domain": self.domain, "machines": self.machines, "outside": list(OUTSIDE),
                 "items": self.items, "links": self.links, "traffic": TRAFFIC, "logos": LOGOS,
                 "summary": f"{len(servers)} server{'s' * (len(servers) != 1)}, "
                            f"{len(labs) - len(servers)} client{'s' * (len(labs) - len(servers) != 1)}, "
-                           f"{apps} application{'s' * (apps != 1)}"}
+                           f"{on} application{'s' * (on != 1)} on, {off} off"}
 
     def lab(self, play: dict) -> dict:
         """A machine's steps from its play in main.yml, and its settings."""
@@ -211,18 +215,21 @@ class Model:
 
     def server(self, name: str, lab: dict) -> None:
         host = self.host(name, "server", lab)
+        switches = lab["settings"].get("applications") or {}
         edge, apps = [], []
         for key in lab["applications"]:
             definition = load(self.applications / key / "service.yml")
             compose = yaml.safe_load(JINJA.sub("x", (self.applications / key / "compose.yaml").read_text()))
-            if "subdomain" in definition:
-                apps.append(self.application(name, key, definition, compose))
-            else:
+            if key in ("lego", "nginx"):
                 edge.append(self.edge(name, key, definition, compose, host))
+            else:
+                apps.append(self.application(name, key, definition, compose, switches.get(key, False), lab["file"]))
         nginx = f"{name}:nginx"
         if nginx in self.items:
             for app in apps:
                 upstream = self.items[app]["upstream"]
+                if not upstream or "off" in self.items[app]:
+                    continue
                 target = next((c for c in self.items[app]["containers"]
                                if upstream and self.items[c]["alias"] == upstream.split(":")[0]),
                               self.items[app]["containers"][0])
@@ -242,26 +249,24 @@ class Model:
                              definition.get("about", ""), "Docker", machine,
                              ["443/tcp and 80/tcp, on the tailnet address only"],
                              "services/applications/nginx/service.yml", image=short_image(image))
-        if key == "lego":
-            timer = self.item(f"{machine}:lego-timer", "Renewal Timer", "clock",
-                              "A systemd timer on the host. Once a day it starts the lego container, "
-                              "which renews the certificate when it is due, then reloads nginx.",
-                              "Host (Plain Linux)", machine, docs="services/applications/lego/service.yml")
-            host.append(timer)
-            item = self.item(f"{machine}:lego", "Certificates (lego)", "lock", definition.get("about", ""),
-                             "Docker", machine, ["None: runs for a few seconds, then exits"],
-                             "docs/DNS-PROVIDERS.md", image=short_image(image), fqdn=f"*.{self.domain}")
-            self.link(timer, item, "internal", "Starts it once a day")
-            self.link(item, "letsencrypt", "cert", "Orders and renews the wildcard certificate")
-            self.link(item, "dnsprovider", "dns", "Writes the challenge TXT record")
-            return item
-        return self.item(f"{machine}:{key}", definition.get("name", key), "box", definition.get("about", ""),
-                         "Docker", machine, docs=f"services/applications/{key}/service.yml",
-                         image=short_image(image))
+        timer = self.item(f"{machine}:lego-timer", "Renewal Timer", "clock",
+                          "A systemd timer on the host. Once a day it starts the lego container, "
+                          "which renews the certificate when it is due, then reloads nginx.",
+                          "Host (Plain Linux)", machine, docs="services/applications/lego/service.yml")
+        host.append(timer)
+        item = self.item(f"{machine}:lego", "Certificates (lego)", "lock", definition.get("about", ""),
+                         "Docker", machine, ["None: runs for a few seconds, then exits"],
+                         "docs/DNS-PROVIDERS.md", image=short_image(image), fqdn=f"*.{self.domain}")
+        self.link(timer, item, "internal", "Starts it once a day")
+        self.link(item, "letsencrypt", "cert", "Orders and renews the wildcard certificate")
+        self.link(item, "dnsprovider", "dns", "Writes the challenge TXT record")
+        return item
 
-    def application(self, machine: str, key: str, definition: dict, compose: dict) -> str:
-        fqdn = f"{definition['subdomain']}.{self.domain}"
+    def application(self, machine: str, key: str, definition: dict, compose: dict, on: bool, lab_file: str) -> str:
+        fqdn = f"{definition['subdomain']}.{self.domain}" if "subdomain" in definition else None
         upstream = definition.get("upstream")
+        # An application that is off shows how to switch it on, and no traffic.
+        extra = {} if on else {"off": f"applications.{key}: true", "lab": lab_file}
         containers = []
         specs = compose.get("services") or {}
         for name, spec in specs.items():
@@ -279,12 +284,12 @@ class Model:
         for name, spec in specs.items():
             depends = spec.get("depends_on") or []
             for target in (depends if isinstance(depends, list) else depends.keys()):
-                if target in specs:
+                if on and target in specs:
                     self.link(f"{machine}:{key}:{name}", f"{machine}:{key}:{target}", "internal", "Depends on")
         return self.item(f"{machine}:{key}", definition.get("name", key), key if key in LOGOS else "box",
                          definition.get("about", ""), "Docker", machine,
                          docs=f"services/applications/{key}/service.yml",
-                         fqdn=fqdn, upstream=upstream, containers=containers)
+                         fqdn=fqdn, upstream=upstream, containers=containers, **extra)
 
     def client(self, name: str, lab: dict, servers: list[str]) -> None:
         host = self.host(name, "client", lab)

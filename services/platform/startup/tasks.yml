@@ -1,0 +1,31 @@
+---
+# Start order, on servers. Docker alone would start every container at the
+# same moment after a reboot, which can overload a small server. What it does:
+#   - writes /srv/infraflow/applications.sh, which starts the applications one
+#     after another, nginx first, waiting until each is healthy
+#   - installs infraflow-applications.service, which runs it at boot and stops
+#     the applications cleanly at shutdown
+# After a power cut Docker still starts everything by itself; the script stops
+# that first, then starts them in order.
+- name: Write the start script
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/platform/startup/applications.sh.j2"
+    dest: "{{ infraflow_root }}/applications.sh"
+    mode: "0755"
+
+- name: Install the service that runs it
+  ansible.builtin.template:
+    src: "{{ playbook_dir }}/services/platform/startup/infraflow-applications.service.j2"
+    dest: /etc/systemd/system/infraflow-applications.service
+    mode: "0644"
+  tags: [startup-service]
+
+- name: Run it at every boot
+  ansible.builtin.systemd_service:
+    name: infraflow-applications.service
+    enabled: true
+    # Before the first application exists there is nothing to start yet, but a
+    # running service is what makes systemd stop them cleanly at shutdown.
+    state: started
+    daemon_reload: true
+  tags: [startup-service]

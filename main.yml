@@ -24,70 +24,100 @@
       ansible.builtin.import_tasks: services/platform/secrets/tasks.yml
       tags: [always]
 
-    # 2. Operating system: hostname, time zone, language, clock sync, CPU
+    # 2. Before anything changes: check that every application switched on in
+    #    lab.yml has its secrets. TAGS=<step> skips this check.
+    - name: Check the applications
+      ansible.builtin.import_tasks: services/applications/check.yml
+      tags: [check]
+
+    # 3. Operating system: hostname, time zone, language, clock sync, CPU
     #    microcode, base packages and shell tools, automatic security updates.
     - name: System
       ansible.builtin.import_tasks: services/platform/system/tasks.yml
       tags: [system]
 
-    # 3. Hardening: security updates only, reboot at 04:30 when needed, kernel
+    # 4. Hardening: security updates only, reboot at 04:30 when needed, kernel
     #    settings, AppArmor, the audit log, unused services masked, Lynis.
     - name: Hardening
       ansible.builtin.import_tasks: services/platform/hardening/tasks.yml
       tags: [hardening]
 
-    # 4. SSH server: keys only, no root login, only the listed users, no
+    # 5. SSH server: keys only, no root login, only the listed users, no
     #    forwarding, post-quantum key exchange, penalties for failed logins.
     #    Checks first that you cannot lock yourself out.
     - name: SSH server
       ansible.builtin.import_tasks: services/platform/ssh/server.yml
       tags: [ssh]
 
-    # 5. Firewall (nftables): inbound only SSH, HTTP and HTTPS over the
+    # 6. Firewall (nftables): inbound only SSH, HTTP and HTTPS over the
     #    tailnet, plus SSH from the LAN until you close it. Outbound only web,
     #    DNS, NTP and Tailscale; anything to the tailnet.
     - name: Firewall
       ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
       tags: [firewall]
 
-    # 6. Tailscale: install it, join the tailnet once with the auth key, and
+    # 7. Tailscale: install it, join the tailnet once with the auth key, and
     #    read the tailnet address that every service below listens on.
     - name: Tailscale
       ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
       tags: [tailscale]
 
-    # 7. Docker: install Docker Engine and Compose from Docker's repository,
+    # 8. Docker: install Docker Engine and Compose from Docker's repository,
     #    no new privileges in containers, create /srv/infraflow.
     - name: Docker
       ansible.builtin.import_tasks: services/platform/docker/tasks.yml
       tags: [docker]
 
+    # 9. Start order: after a reboot, start the applications one after another
+    #    instead of all at once, and stop them cleanly at shutdown.
+    - name: Start order
+      ansible.builtin.import_tasks: services/platform/startup/tasks.yml
+      tags: [startup]
+
     # Applications. Each one is a folder in services/applications/ and is
     # deployed the same way (services/applications/deploy.yml): write its
     # secrets, files and compose.yaml into /srv/infraflow/<app>/, run its own
-    # tasks.yml if it has one, start it and wait until it is healthy.
+    # tasks.yml if it has one, start it and wait until it is healthy. They are
+    # deployed one after another, never all at once.
 
-    # 8. lego: get the wildcard certificate for *.lab.example.com from Let's
-    #    Encrypt by DNS-01, and install a systemd timer that renews it daily.
+    # 10. Applications switched off in lab.yml: stop them and remove their
+    #     site and secrets. Their data stays.
+    - name: Applications that are off
+      ansible.builtin.import_tasks: services/applications/off.yml
+      tags: ["off"]
+
+    # 11. lego: get the wildcard certificate for *.lab.example.com from Let's
+    #     Encrypt by DNS-01, and install a systemd timer that renews it daily.
     - name: Application lego
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: lego}
       tags: [lego]
 
-    # 9. nginx: the single entry point on the tailnet address, ports 80 and
-    #    443. Each application below adds its own site to it.
+    # 12. nginx: the single entry point on the tailnet address, ports 80 and
+    #     443. Each application below adds its own site to it.
     - name: Application nginx
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: nginx}
       tags: [nginx]
 
-    # 10. Nextcloud with PostgreSQL and Valkey, at https://cloud.lab.example.com.
+    # The rest run only while their switch under `applications` in lab.yml is
+    # true. Each has a README.md or notes at the top of its service.yml.
+
+    # Nextcloud with PostgreSQL and Valkey, at https://cloud.lab.example.com.
     - name: Application nextcloud
       ansible.builtin.import_tasks: services/applications/deploy.yml
       vars: {app: nextcloud}
+      when: applications.nextcloud
       tags: [nextcloud]
 
-    # 11. Print the one public DNS record the lab needs.
+    # Immich: photos and videos, at https://photos.lab.example.com.
+    - name: Application immich
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: immich}
+      when: applications.immich
+      tags: [immich]
+
+    # Last. Print the one public DNS record the lab needs.
     - name: Show the public DNS record
       ansible.builtin.debug:
         msg: >-

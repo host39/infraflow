@@ -1,0 +1,33 @@
+---
+# Runs before anything changes on the machine. What it does:
+#   - checks that `applications` in lab.yml only names folders that exist
+#   - checks that every application switched on there has its secrets, and
+#     lists all that are missing at once
+# An application that is off needs nothing.
+- name: Check the names of the applications
+  ansible.builtin.assert:
+    that: (playbook_dir ~ '/services/applications/' ~ item.key ~ '/service.yml') is file
+    fail_msg: "applications.{{ item.key }} in labs/{{ inventory_hostname }}/lab.yml has no folder in services/applications/."
+    quiet: true
+  loop: "{{ applications | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  delegate_to: localhost
+  become: false
+
+- name: Check the secrets of the applications that are on
+  ansible.builtin.assert:
+    that: (missing or '') | trim | length == 0
+    fail_msg: |-
+      Not in the secrets file yet:
+      {{ missing | trim }}
+      Run make secrets, or switch the application off under applications in labs/{{ inventory_hostname }}/lab.yml.
+    quiet: true
+  vars:
+    missing: |-
+      {% for app in applications | dict2items | selectattr('value') | map(attribute='key') %}
+      {%   set service = lookup('ansible.builtin.file', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml %}
+      {%   for name in service.secrets | default([]) if not lookup('ansible.builtin.vars', app ~ '_' ~ name, default='') %}
+      - {{ app }}_{{ name }}
+      {%   endfor %}
+      {% endfor %}

@@ -1,0 +1,31 @@
+---
+# Applications that are false under `applications` in lab.yml. For each one
+# that was deployed before, this:
+#   - stops and removes its containers
+#   - removes its nginx site, its secrets and its compose file
+# Its data stays in /srv/infraflow/<name>/. Switch it on again and deploy to
+# get it back, or delete that folder to be rid of it for good.
+- name: Look for deployed applications that are off
+  ansible.builtin.stat:
+    path: "{{ infraflow_root }}/{{ item }}/compose.yaml"
+  loop: "{{ applications | dict2items | rejectattr('value') | map(attribute='key') }}"
+  register: applications_off
+
+- name: Stop them
+  community.docker.docker_compose_v2:
+    project_src: "{{ infraflow_root }}/{{ item }}"
+    state: absent
+  loop: "{{ applications_off.results | selectattr('stat.exists') | map(attribute='item') }}"
+
+- name: Remove their nginx sites
+  ansible.builtin.file:
+    path: "{{ infraflow_root }}/nginx/conf.d/{{ item }}.conf"
+    state: absent
+  loop: "{{ applications_off.results | selectattr('stat.exists') | map(attribute='item') }}"
+  notify: Reload nginx
+
+- name: Remove their secrets and compose files
+  ansible.builtin.file:
+    path: "{{ infraflow_root }}/{{ item[0] }}/{{ item[1] }}"
+    state: absent
+  loop: "{{ applications_off.results | selectattr('stat.exists') | map(attribute='item') | product(['secrets', 'compose.yaml']) }}"

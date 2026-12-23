@@ -43,3 +43,10 @@ firewall_extra_out_rules: []
 
 # Docker: install Docker Engine and Compose (false where it is already there).
 docker_install: true
+
+# Applications: true is on, false is off. One that is off gets no secrets, no
+# site and no containers, and asks nothing of you. Turning one off later stops
+# it and keeps its data in /srv/infraflow/<name>/. main.yml has a step for each.
+applications:
+  nextcloud: true
+  immich: true

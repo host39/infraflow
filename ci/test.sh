@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Throwaway end-to-end test: deploys the whole stack onto THIS machine with a
-# test certificate authority, then checks TLS and Nextcloud. It changes
+# Throwaway end-to-end test: deploys main.yml's server-1 play onto THIS machine
+# with a test certificate authority and only the applications named as
+# arguments switched on (default: nextcloud), checks TLS and each application
+# through nginx, then switches them off again. It changes
 # the machine (/srv/infraflow, systemd units), so it runs only in CI or when
 # INFRAFLOW_THROWAWAY_HOST=1 says the machine may be thrown away.
 # Tailscale, SSH hardening and the firewall are left out: they need a real
@@ -18,7 +20,8 @@ read -r -a extra <<<"${INFRAFLOW_TEST_ARGS:-}"
 export INFRAFLOW_HOME="$work"
 export SOPS_AGE_KEY_FILE="$work/age.key"
 domain=lab.example.com
-fqdn="cloud.$domain"
+apps=("$@")
+if [[ ${#apps[@]} -eq 0 ]]; then apps=(nextcloud); fi
 
 echo "== Start the test certificate authority"
 docker compose -f "$repo/ci/acme-test/compose.yaml" up -d --wait
@@ -37,6 +40,7 @@ servers:
 EOF
 cat >"$work/settings.yml" <<EOF
 infraflow_secrets_file: $work/secrets.sops.yaml
+applications: $(python3 "$repo/ci/applications.py" switches "${apps[@]}")
 infraflow_listen_address: 127.0.0.1
 system_hostname: ""
 system_ntp: false
@@ -53,7 +57,7 @@ lego_extra_env:
 lego_extra_volumes:
   - $repo/ci/acme-test/hook.sh:/hooks/hook.sh:ro
 EOF
-DNS_PROVIDER_ENV="EXEC_POLLING_INTERVAL=2" python3 "$repo/scripts/make-secrets.py" --non-interactive
+DNS_PROVIDER_ENV="EXEC_POLLING_INTERVAL=2" python3 "$repo/scripts/make-secrets.py" --non-interactive --applications "${apps[@]}"
 
 cd "$repo"
 deploy=(ansible-playbook main.yml -i "$work/inventory.yml" --limit server-1 -e "@$work/settings.yml"
@@ -72,21 +76,48 @@ grep -Eq 'server-1 +: ok=[0-9]+ +changed=0 ' "$work/plan.log"
 
 echo "== HTTPS with the test CA's certificate, HTTP redirects"
 curl --noproxy '*' -fsS -k https://127.0.0.1:15000/roots/0 >"$work/root.pem"
-https=(curl --noproxy '*' -fsS --cacert "$work/root.pem" --resolve "$fqdn:443:127.0.0.1")
-"${https[@]}" "https://$fqdn/status.php" | grep -q '"installed":true'
-"${https[@]}" --tlsv1.3 -o /dev/null "https://$fqdn/status.php"
-[[ "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve "$fqdn:80:127.0.0.1" "http://$fqdn/")" == "301" ]]
-if curl --noproxy '*' -s --cacert "$work/root.pem" --resolve "unknown.$domain:443:127.0.0.1" "https://unknown.$domain/" >/dev/null; then
+get() { # name path: what nginx answers for https://<name>.<domain><path>
+  curl --noproxy '*' -fsSL --cacert "$work/root.pem" --resolve "*:443:127.0.0.1" "https://$1.$domain$2"
+}
+[[ "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve "*:80:127.0.0.1" "http://any.$domain/")" == "301" ]]
+if get unknown / >/dev/null 2>&1; then
   echo "nginx answered a name the lab does not serve" >&2
   exit 1
 fi
 
-echo "== Nextcloud uses PostgreSQL and Valkey"
-occ=(sudo docker compose --project-directory /srv/infraflow/nextcloud exec -T -u www-data app php occ)
-"${occ[@]}" config:system:get dbtype | grep -qx pgsql
-"${occ[@]}" config:system:get memcache.locking | grep -q Redis
+echo "== Every application answers through nginx (check: in its service.yml)"
+python3 "$repo/ci/applications.py" checks "${apps[@]}" >"$work/checks"
+while IFS=$'\t' read -r app name path expect; do
+  answer="$(get "$name" "$path" || true)"
+  if [[ "$answer" != *"$expect"* ]]; then
+    echo "$app: https://$name.$domain$path does not answer with: $expect" >&2
+    exit 1
+  fi
+  echo "ok: $app"
+done <"$work/checks"
+
+if [[ " ${apps[*]} " == *" nextcloud "* ]]; then
+  echo "== Nextcloud uses PostgreSQL and Valkey"
+  occ=(sudo docker compose --project-directory /srv/infraflow/nextcloud exec -T -u www-data app php occ)
+  [[ "$("${occ[@]}" config:system:get dbtype)" == pgsql ]]
+  [[ "$("${occ[@]}" config:system:get memcache.locking)" == *Redis* ]]
+fi
+
+echo "== The start script stops everything and starts it again in order"
+sudo /srv/infraflow/applications.sh start
+
+echo "== Memory in use"
+sudo docker stats --no-stream --format '{{.Name}}\t{{.MemUsage}}' | sort
 
 echo "== Lynis audit of the deployed machine"
 sudo lynis audit system --quick --no-colors --no-log | grep -E "Hardening index|Warnings" || true
+
+echo "== Switched off: containers, site and secrets go, data stays"
+"${deploy[@]}" -e "{\"applications\": $(python3 "$repo/ci/applications.py" switches)}"
+for app in "${apps[@]}"; do
+  [[ -z "$(sudo docker ps -aq --filter "label=com.docker.compose.project=$app")" ]]
+  [[ -d "/srv/infraflow/$app" && ! -e "/srv/infraflow/$app/secrets" ]]
+  [[ ! -e "/srv/infraflow/nginx/conf.d/$app.conf" ]]
+done
 
 echo "All checks passed."

@@ -1,0 +1,107 @@
+# {{ ansible_managed }}
+name: immich
+
+services:
+  app:
+    image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+    restart: unless-stopped
+    environment:
+      DB_HOSTNAME: db
+      DB_USERNAME: immich
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      REDIS_HOSTNAME: cache
+      REDIS_PASSWORD_FILE: /run/secrets/valkey_password
+      IMMICH_TRUSTED_PROXIES: "{{ infraflow_edge_subnet }}"
+      TZ: "{{ system_timezone }}"
+    secrets: [db_password, valkey_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./library:/data"
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [immich]
+    healthcheck:
+      test: ["CMD", "immich-healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      start_interval: 5s
+
+  # Finds faces and objects. It downloads its models on first use, so it joins
+  # the edge network, which has a route out.
+  machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91
+    restart: unless-stopped
+    environment:
+      IMMICH_HOST: 0.0.0.0
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./models:/cache"
+    networks:
+      default:
+        aliases: [immich-machine-learning]
+      edge: {}
+    healthcheck:
+      test: ["CMD", "python3", "healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+  # PostgreSQL with the vector search extension Immich needs.
+  db:
+    image: ghcr.io/immich-app/postgres:18-vectorchord1.1.1-pgvector0.8.5@sha256:4c3a3696605d5e436ca35b703c4918c46fedf8ddd3597c5610ba91c1ee3b0dd1
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: immich
+      POSTGRES_USER: immich
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_INITDB_ARGS: --data-checksums
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    shm_size: 128mb
+    volumes:
+      - "./db:/var/lib/postgresql/data"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U immich -d immich"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+  cache:
+    image: valkey/valkey:9.2.2-trixie@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    restart: unless-stopped
+    command: ["valkey-server", "/run/secrets/valkey_conf"]
+    secrets: [valkey_conf]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    read_only: true
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/valkey_conf) valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+
+networks:
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  db_password: {file: ./secrets/db_password}
+  valkey_password: {file: ./secrets/valkey_password}
+  valkey_conf: {file: ./secrets/valkey.conf}

@@ -37,6 +37,9 @@ proxy:                     # optional nginx settings
   max_body_size: 100m
   read_timeout: 60s
   extra: []
+check:                     # what the end-to-end test asks for through nginx
+  path: /health
+  expect: ok               # text the answer must contain
 wait_timeout: 300          # seconds to wait for every container to be healthy
 tasks: tasks.yml           # optional own steps, run before it starts
 start: false               # optional: never started by the deploy (lego)
@@ -61,25 +64,42 @@ Template values available: `app_fqdn`, `infraflow_domain`,
 `infraflow_edge_network`, `infraflow_edge_subnet` and every setting of the
 machine. Keep `{{ }}` inside quoted strings so the file stays valid YAML.
 
-### Turn It On
+### Add It to a Machine
 
-Add a step to the server's play in `main.yml`, after nginx:
+1. Add a switch to `applications` in the server's `lab.yml`:
 
-```yaml
-    # 12. Example App at https://app.lab.example.com.
-    - name: Application example-app
-      ansible.builtin.import_tasks: services/applications/deploy.yml
-      vars: {app: example-app}
-      tags: [example-app]
-```
+   ```yaml
+   applications:
+     example-app: true
+   ```
+
+2. Add a step to the server's play in `main.yml`, after nginx, that obeys it:
+
+   ```yaml
+       # Example App at https://app.lab.example.com.
+       - name: Application example-app
+         ansible.builtin.import_tasks: services/applications/deploy.yml
+         vars: {app: example-app}
+         when: applications['example-app']
+         tags: [example-app]
+   ```
+
+3. Add its name to the test matrix in `.github/workflows/ci.yml`. `make lint`
+   fails when one of the three is missing.
 
 Then `make secrets`, `make plan LAB=server-1`, `make deploy LAB=server-1` and
 `make diagram`. An application with a `subdomain` needs the nginx step before
 it, and nginx needs the lego step before it.
 
-To remove one, delete its step, then on the server run
-`docker compose down` in `/srv/infraflow/<name>` and delete that folder and
-`/srv/infraflow/nginx/conf.d/<name>.conf`.
+### Turn One Off or Remove It
+
+Set its switch to `false` and run `make deploy LAB=server-1`. That stops it
+and removes its site and secrets from the server; its data stays in
+`/srv/infraflow/<name>`. An application that is off needs no secrets, and the
+diagram shows it as off with the setting that turns it on.
+
+To remove it for good, turn it off, deploy, delete `/srv/infraflow/<name>` on
+the server, then delete its folder, switch, step and matrix entry here.
 
 ## Add a Machine
 
@@ -109,4 +129,5 @@ in `labs/common.yml` or the machine's `lab.yml`.
 | `firewall` | `firewall/tasks.yml` | nftables, inbound only what `lab.yml` opens |
 | `tailscale` | `tailscale/tasks.yml` | Joins the tailnet; its address becomes the listen address of everything else |
 | `docker` | `docker/tasks.yml` | Docker Engine and Compose, `/srv/infraflow` |
+| `startup` | `startup/tasks.yml` | Servers: starts the applications one after another at boot, stops them cleanly at shutdown |
 | `desktop` | `desktop/tasks.yml` | Clients: KDE Plasma and common apps, each on or off |

@@ -55,6 +55,13 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each job deploys these applications together on a fresh machine.
+        applications:
+          - nextcloud
+          - immich
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -64,7 +71,9 @@ jobs:
           python-version: "3.13"
       - run: pip install -r requirements.txt
       - run: ci/tools.sh && echo "$PWD/.cache/bin" >> "$GITHUB_PATH"
-      - run: ci/test.sh
+      - run: ci/test.sh $APPLICATIONS
+        env:
+          APPLICATIONS: ${{ matrix.applications }}
       - name: Show container logs on failure
         if: failure()
         run: |

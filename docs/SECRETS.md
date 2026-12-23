@@ -26,7 +26,8 @@ appear in its output.
 
 ## Day-to-Day
 
-- `make secrets` adds what is missing and never changes values that exist.
+- `make secrets` adds what is missing for the applications that are on in
+  `labs/`, and never changes values that exist.
 - To read one value: `sops decrypt --extract '["nextcloud_admin_password"]' ~/.config/infraflow/secrets.sops.yaml`
   (with `SOPS_AGE_KEY_FILE=~/.config/infraflow/age.key`).
 - To change one: `sops edit ~/.config/infraflow/secrets.sops.yaml`, then
