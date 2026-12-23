@@ -1,0 +1,81 @@
+# {{ ansible_managed }}
+name: joplin
+
+services:
+  app:
+    image: joplin/server:3.7.6@sha256:1cd9097ec3f788ba9813b7907dd8d525c834b93c725da1add189bfd08f746cf0
+    restart: unless-stopped
+    # Reads its passwords only from the environment.
+    entrypoint:
+      - tini
+      - --
+      - sh
+      - -c
+      - |
+        export POSTGRES_PASSWORD="$$(cat /run/secrets/db_password)"
+        export DEFAULT_ADMIN_PASSWORD="$$(cat /run/secrets/admin_password)"
+        exec yarn start-prod
+    environment:
+      APP_BASE_URL: "https://{{ app_fqdn }}"
+      MAX_TIME_DRIFT: "0" # asks no time server; the host keeps the clock right
+      APP_PORT: "22300"
+      DB_CLIENT: pg
+      POSTGRES_HOST: db
+      POSTGRES_DATABASE: joplin
+      POSTGRES_USER: joplin
+    secrets: [admin_password, db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [joplin]
+    # It answers only to its own address.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          require('http').get({port: 22300, path: '/api/ping', headers: {host: '{{ app_fqdn }}'}},
+          r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))
+      interval: 30s
+      timeout: 10s
+      start_period: 3m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: joplin
+      POSTGRES_USER: joplin
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U joplin -d joplin"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}

@@ -1,0 +1,22 @@
+---
+# InfluxDB: the history of your home's sensors, written by Home Assistant.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Home Assistant writes to it with the admin token over a network only the two
+# share (services/applications/homeassistant/). Version 2, because Home
+# Assistant's integration supports it fully, with queries in Flux. Sign in to
+# the site as admin; `make secrets` made the password.
+name: InfluxDB
+about: Keeps the history of every Home Assistant sensor, with charts and queries.
+subdomain: influxdb
+upstream: influxdb:8086
+secrets:
+  - admin_password
+  - admin_token
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+  - {path: config, owner: "{{ infraflow_app_user }}"}
+tasks: tasks.yml
+check:
+  path: /health
+  expect: '"status":"pass"'

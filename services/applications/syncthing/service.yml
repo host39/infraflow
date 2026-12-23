@@ -1,0 +1,19 @@
+---
+# Syncthing: keeps folders the same on your devices, without a cloud.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Sign in as admin; `make secrets` made the password. On your other devices add
+# this one with its device ID (Actions, Show ID) and the address
+# tcp://server-1:22000, so they connect over the tailnet. Shared folders belong
+# below /var/syncthing, which is /srv/infraflow/syncthing/data on the server.
+name: Syncthing
+about: Keeps folders the same on all your devices, straight from one to the other.
+subdomain: sync
+upstream: syncthing:8384
+secrets:
+  - admin_password
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+check:
+  path: /rest/noauth/health
+  expect: OK

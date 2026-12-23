@@ -1,0 +1,80 @@
+# {{ ansible_managed }}
+name: metabase
+
+services:
+  app:
+    image: metabase/metabase:v0.66.1.1@sha256:2b831a247088e69134069729a6a0d22cce4ccda3611b68d891072a47d7ee392a
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    # The key that encrypts the passwords of your databases is read only from
+    # the environment.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export MB_ENCRYPTION_SECRET_KEY="$$(cat /run/secrets/encryption_key)"
+        exec /app/run_metabase.sh
+    environment:
+      MB_SITE_URL: "https://{{ app_fqdn }}"
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: db
+      MB_DB_PORT: "5432"
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase
+      MB_DB_PASS_FILE: /run/secrets/db_password
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      # Java takes a share of the whole machine's memory unless told.
+      JAVA_OPTS: -Xmx1g
+      JAVA_TIMEZONE: "{{ system_timezone }}"
+    secrets: [db_password, encryption_key]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./plugins:/plugins"
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [metabase]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metabase
+      POSTGRES_USER: metabase
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  db_password: {file: ./secrets/db_password}
+  encryption_key: {file: ./secrets/encryption_key}

@@ -1,0 +1,36 @@
+---
+# Firefly III: where your money goes, with budgets, bills and reports.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The first visit creates your account and closes sign-up after it. The data
+# importer (its own site, finance-import) reads files from your bank: in Firefly
+# III create a token under Options, Profile, OAuth, and paste it there.
+name: Firefly III
+about: Where your money goes, with budgets, bills and an importer for bank files, with PostgreSQL on a network of its own.
+subdomain: finance
+upstream: firefly:8080
+more_sites:
+  - subdomain: finance-import
+    upstream: firefly-import:8080
+    proxy: {max_body_size: 64M, read_timeout: 600s}
+    check: {path: /health, expect: OK}
+secrets:
+  - app_key
+  - cron_token
+  - db_password
+folders:
+  # www-data of the image.
+  - {path: upload, owner: "33:33"}
+files:
+  # Both must be exactly 32 characters long.
+  - src: app_key.j2
+    dest: secrets/app_key_32
+    mode: "0444"
+  - src: cron_token.j2
+    dest: secrets/cron_token_32
+    mode: "0444"
+proxy:
+  max_body_size: 64M
+check:
+  path: /health
+  expect: OK

@@ -10,7 +10,13 @@ services:
     volumes:
       - "./conf.d:/etc/nginx/conf.d:ro"
       - "{{ infraflow_root }}/lego/data/certificates:/etc/nginx/certs:ro"
-    networks: [edge]
+    networks:
+      edge:
+        # Names an application itself has to open over HTTPS, as a browser would.
+        aliases:
+          - "cloud.{{ infraflow_domain }}"
+          - "office.{{ infraflow_domain }}"
+          - "ente-storage.{{ infraflow_domain }}"
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE]
@@ -20,6 +26,8 @@ services:
       test: ["CMD", "nginx", "-t", "-q"]
       interval: 30s
       timeout: 5s
+      start_period: 30s
+      start_interval: 2s
 networks:
   edge:
     name: "{{ infraflow_edge_network }}"

@@ -1,0 +1,46 @@
+---
+# Ente: photos and videos, end-to-end encrypted before they leave the device.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Four sites: ente (the web app), ente-api (enter this address in the phone app:
+# tap the logo on its first screen seven times), ente-storage (S3, where
+# apps upload the encrypted files) and ente-albums (albums shared by link).
+#
+# There is no mail server, so the codes for signing up are in the server's log:
+#   docker compose -f /srv/infraflow/ente/compose.yaml logs server | grep -i code
+# Everyone starts with a small quota; the admin account can raise it with the
+# ente command line tool (ente.com/help/self-hosting). Once your people have
+# accounts, set ente_registration: false in lab.yml.
+name: Ente
+about: Photos and videos, encrypted on your devices before upload, with PostgreSQL and S3 storage of its own.
+subdomain: ente
+upstream: ente-web:3000
+more_sites:
+  - {subdomain: ente-api, upstream: "ente-api:8080", check: {path: /ping, expect: pong}}
+  - {subdomain: ente-albums, upstream: "ente-web:3002"}
+  - subdomain: ente-storage
+    upstream: ente-storage:7070
+    check: {path: /health, expect: OK}
+    proxy:
+      max_body_size: 10G
+      read_timeout: 600s
+      extra:
+        - proxy_buffering off;
+        - proxy_request_buffering off;
+secrets:
+  - db_password
+  - encryption_key
+  - hash_key
+  - jwt_key
+  - storage_key
+folders:
+  - {path: storage, owner: "{{ infraflow_app_user }}"}
+  # The bucket.
+  - {path: storage/ente, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: museum.yaml.j2
+    dest: secrets/museum.yaml
+    mode: "0444"
+check:
+  path: /
+  expect: Ente

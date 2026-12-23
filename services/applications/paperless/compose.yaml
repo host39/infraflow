@@ -1,0 +1,130 @@
+# {{ ansible_managed }}
+name: paperless
+
+services:
+  app:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      PAPERLESS_URL: "https://{{ app_fqdn }}"
+      PAPERLESS_BIND_ADDR: 0.0.0.0 # Docker networks here have no IPv6
+      PAPERLESS_TRUSTED_PROXIES: ""
+      PAPERLESS_USE_X_FORWARD_HOST: "true"
+      PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: db
+      PAPERLESS_DBPASS_FILE: /run/secrets/db_password
+      PAPERLESS_REDIS_FILE: /run/secrets/valkey_url
+      PAPERLESS_SECRET_KEY_FILE: /run/secrets/secret_key
+      PAPERLESS_ADMIN_USER: admin
+      PAPERLESS_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      PAPERLESS_TIKA_ENABLED: "1"
+      PAPERLESS_TIKA_ENDPOINT: http://tika:9998
+      PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://gotenberg:3000
+      PAPERLESS_TIME_ZONE: "{{ system_timezone }}"
+    secrets: [admin_password, db_password, secret_key, valkey_url]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./data:/usr/src/paperless/data"
+      - "./media:/usr/src/paperless/media"
+      - "./consume:/usr/src/paperless/consume"
+      - "./export:/usr/src/paperless/export"
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+      gotenberg: {condition: service_healthy}
+      tika: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [paperless]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/accounts/login/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 8m
+      start_interval: 5s
+
+  gotenberg:
+    image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    restart: unless-stopped
+    # Documents need no scripts, and no files but the ones being converted.
+    command: [gotenberg, --chromium-disable-javascript=true, "--chromium-allow-list=^file:///tmp/.*"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 5s
+
+  tika:
+    image: apache/tika:3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9998"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperless -d paperless"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+  cache:
+    image: valkey/valkey:9.2.2-trixie@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    restart: unless-stopped
+    command: ["valkey-server", "/run/secrets/valkey_conf"]
+    secrets: [valkey_conf]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    read_only: true
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/valkey_conf) valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+
+networks:
+  # Everything but the application has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}
+  secret_key: {file: ./secrets/secret_key}
+  valkey_url: {file: ./secrets/valkey_url}
+  valkey_conf: {file: ./secrets/valkey.conf}

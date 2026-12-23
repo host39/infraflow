@@ -1,0 +1,34 @@
+# {{ ansible_managed }}
+# The settings of Ente's server; the rest is in its default configuration.
+{# 32 raw bytes from the 64 hexadecimal digits of the secret. #}
+{% set encryption_key %}
+{%- for i in range(0, 64, 2) %}{{ '%c' % (ente_encryption_key[i:i + 2] | int(base=16)) }}{% endfor -%}
+{% endset %}
+db:
+  host: db
+  name: ente
+  user: ente
+  password: {{ ente_db_password }}
+
+s3:
+  are_local_buckets: false
+  use_path_style_urls: true
+  # The name is fixed in Ente's code; it is the storage container next to it.
+  b2-eu-cen:
+    key: ente
+    secret: {{ ente_storage_key }}
+    endpoint: https://ente-storage.{{ infraflow_domain }}
+    region: home
+    bucket: ente
+
+apps:
+  public-albums: https://ente-albums.{{ infraflow_domain }}
+
+key:
+  encryption: {{ encryption_key | b64encode(encoding='latin-1') }}
+  hash: {{ ente_hash_key | b64encode }}
+jwt:
+  secret: {{ ente_jwt_key | b64encode }}
+
+internal:
+  disable-registration: {{ (not ente_registration) | to_json }}

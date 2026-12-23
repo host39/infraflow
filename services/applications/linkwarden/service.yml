@@ -1,0 +1,21 @@
+---
+# Linkwarden: bookmarks, with a saved copy of every page.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Create your account on the first visit, then set linkwarden_registration: false
+# in lab.yml.
+name: Linkwarden
+about: Bookmarks with a saved copy of every page, with PostgreSQL on a network of its own.
+subdomain: links
+upstream: linkwarden:3000
+secrets:
+  - auth_secret
+  - db_password
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+proxy:
+  max_body_size: 100M
+check:
+  path: /login
+  expect: Linkwarden
+wait_timeout: 600

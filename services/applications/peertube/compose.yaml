@@ -1,0 +1,102 @@
+# {{ ansible_managed }}
+name: peertube
+
+services:
+  app:
+    image: chocobozzz/peertube:v8.3.2-trixie@sha256:2844c7f04aca674c64096af9f3a154b64ad5b3f24f4c14f76fb6256f37f5f8d2
+    restart: unless-stopped
+    user: "999:999"
+    # PeerTube reads secrets only from its environment, so the shell puts them
+    # there from the secret files; they never show in `docker inspect`.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export PEERTUBE_DB_PASSWORD="$$(cat /run/secrets/db_password)"
+        export PEERTUBE_REDIS_AUTH="$$(cat /run/secrets/valkey_password)"
+        export PEERTUBE_SECRET="$$(cat /run/secrets/secret)"
+        export PT_INITIAL_ROOT_PASSWORD="$$(cat /run/secrets/admin_password)"
+        exec /usr/local/bin/entrypoint.sh node dist/server
+    environment:
+      PEERTUBE_WEBSERVER_HOSTNAME: "{{ app_fqdn }}"
+      PEERTUBE_WEBSERVER_PORT: "443"
+      PEERTUBE_WEBSERVER_HTTPS: "true"
+      PEERTUBE_TRUST_PROXY: '["{{ infraflow_edge_subnet }}"]'
+      PEERTUBE_DB_HOSTNAME: db
+      PEERTUBE_DB_USERNAME: peertube
+      PEERTUBE_DB_SSL: "false"
+      PEERTUBE_REDIS_HOSTNAME: cache
+      PEERTUBE_ADMIN_EMAIL: "admin@{{ infraflow_domain }}"
+      PEERTUBE_CONTACT_FORM_ENABLED: "false"
+      PEERTUBE_SIGNUP_ENABLED: "false"
+    secrets: [admin_password, db_password, secret, valkey_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./data:/data"
+      - "./config:/config"
+    depends_on:
+      db: {condition: service_healthy}
+      cache: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [peertube]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/api/v1/ping"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: peertube
+      POSTGRES_USER: peertube
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U peertube -d peertube"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+  cache:
+    image: valkey/valkey:9.2.2-trixie@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+    restart: unless-stopped
+    command: ["valkey-server", "/run/secrets/valkey_conf"]
+    secrets: [valkey_conf]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    read_only: true
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/valkey_conf) valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+
+networks:
+  # Database and cache have no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}
+  secret: {file: ./secrets/secret}
+  valkey_password: {file: ./secrets/valkey_password}
+  valkey_conf: {file: ./secrets/valkey.conf}

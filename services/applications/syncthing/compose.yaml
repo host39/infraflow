@@ -1,0 +1,46 @@
+# {{ ansible_managed }}
+name: syncthing
+
+services:
+  app:
+    image: syncthing/syncthing:2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    # The first start makes the device's keys and the sign-in for the site.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        [ -f "$$STHOMEDIR/config.xml" ] ||
+          syncthing generate --gui-user=admin --gui-password=- --no-port-probing </run/secrets/admin_password
+        exec syncthing
+    environment:
+      STNOUPGRADE: "1"
+    secrets: [admin_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    # Other devices sync here, over the tailnet only (firewall_tailnet_ports).
+    ports:
+      - "{{ infraflow_listen_address }}:22000:22000/tcp"
+      - "{{ infraflow_listen_address }}:22000:22000/udp"
+    volumes:
+      - "./data:/var/syncthing"
+    networks:
+      edge:
+        aliases: [syncthing]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8384/rest/noauth/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}

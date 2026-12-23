@@ -1,0 +1,9 @@
+---
+# InfluxDB's own step, run by deploy.yml before it starts:
+#   - creates the network it shares with Home Assistant, which has no route
+#     out. Either of the two can be off.
+- name: Create the network of Home Assistant and InfluxDB
+  ansible.builtin.command: docker network create --internal infraflow-history
+  register: network
+  changed_when: network.rc == 0
+  failed_when: network.rc != 0 and 'already exists' not in network.stderr

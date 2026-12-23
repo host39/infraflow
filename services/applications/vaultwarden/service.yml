@@ -1,0 +1,25 @@
+---
+# Vaultwarden: passwords, for the Bitwarden apps and browser extensions.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Create your account on the site, then set vaultwarden_registration: false in
+# lab.yml. In the apps choose "self-hosted" and enter this address. Your master
+# password never reaches the server, so nobody can reset it. The admin page
+# stays off.
+name: Vaultwarden
+about: Passwords for the Bitwarden apps, encrypted on your devices, with PostgreSQL on a network of its own.
+subdomain: passwords
+upstream: vaultwarden:8080
+secrets:
+  - db_password
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: database_url.j2
+    dest: secrets/database_url
+    mode: "0444"
+proxy:
+  max_body_size: 525M
+check:
+  path: /api/config
+  expect: Vaultwarden

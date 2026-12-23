@@ -1,0 +1,26 @@
+---
+# Euro-Office: edit documents, sheets and slides in the browser, together.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# It opens files that live in Nextcloud. Once, in Nextcloud, install the
+# Euro-Office app and enter, in its settings:
+#   address     https://office.lab.example.com
+#   secret key  eurooffice_jwt_secret from your secrets file (docs/SECRETS.md)
+# The image brings its own small database and queue, which hold only documents
+# being edited right now.
+name: Euro-Office
+about: Documents, sheets and slides edited together in the browser. It opens the files that are in Nextcloud.
+subdomain: office
+upstream: eurooffice:80
+secrets:
+  - jwt_secret
+folders:
+  - {path: data}
+  - {path: lib}
+proxy:
+  max_body_size: 100M
+  read_timeout: 3600s
+check:
+  path: /healthcheck
+  expect: "true"
+wait_timeout: 900

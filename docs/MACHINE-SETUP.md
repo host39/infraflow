@@ -83,7 +83,7 @@ unless its `lab.yml` opens it:
 
 | Setting | server-1 | cloud-1 | laptop-1 |
 | --- | --- | --- | --- |
-| `firewall_tailnet_ports` | 22, 80, 443 | 22 | none |
+| `firewall_tailnet_ports` | 22, 80, 443, 445, 2222, 22000 | 22 | none |
 | `firewall_ssh_from_lan` | `true` until the first deploy is done, then `false` | `true`, from the internet ([why](HEADSCALE.md#the-one-public-service)) | `false` |
 | `firewall_lan_ports` | none | 443, Headscale | KDE Connect's 1714-1764 |
 | `firewall_extra_rules` | none | none | none |
@@ -100,7 +100,7 @@ Docker's own rules sit outside this firewall. Publish container ports only on
 ### Worked Example
 
 server-1 also serves a game server on the tailnet, and SSH only over
-Tailscale once it has joined:
+Tailscale once it has joined (keep the applications' ports in the list too):
 
 ```yaml
 # labs/server-1/lab.yml

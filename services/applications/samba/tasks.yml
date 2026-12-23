@@ -1,0 +1,15 @@
+---
+# Samba's own step, run by deploy.yml before it starts:
+#   - creates the folder of each person, which only they can open, and the
+#     shared one. Numbers start at 11000, in the order of the names.
+- name: Create the shared folders
+  ansible.builtin.file:
+    path: "{{ app_dir }}/shares/{{ item.name }}"
+    state: directory
+    owner: "{{ item.uid }}"
+    group: "11000"
+    mode: "{{ item.mode }}"
+  loop: >-
+    {{ [{'name': 'shared', 'uid': '0', 'mode': '2770'}]
+       + dict(app_def.secrets | zip(range(11001, 11100))) | dict2items('name', 'uid')
+         | map('combine', {'mode': '0700'}) | list }}

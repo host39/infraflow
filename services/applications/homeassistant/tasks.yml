@@ -1,0 +1,32 @@
+---
+# Home Assistant's own steps, run by deploy.yml before it starts:
+#   - creates the network it shares with InfluxDB, which has no route out
+#   - creates the empty files its editor fills
+#   - before the very first start, while InfluxDB is on, writes the InfluxDB
+#     connection to where Home Assistant keeps the ones made in its settings.
+#     It cannot be set in configuration.yaml. Later changes there are yours.
+- name: Create the network of Home Assistant and InfluxDB
+  ansible.builtin.command: docker network create --internal infraflow-history
+  register: network
+  changed_when: network.rc == 0
+  failed_when: network.rc != 0 and 'already exists' not in network.stderr
+
+- name: Create the files of the automation, script and scene editors
+  ansible.builtin.copy:
+    dest: "{{ app_dir }}/config/{{ item.name }}.yaml"
+    content: "{{ item.empty }}\n"
+    force: false
+    mode: "0644"
+  loop:
+    - {name: automations, empty: "[]"}
+    - {name: scripts, empty: "{}"}
+    - {name: scenes, empty: "[]"}
+
+- name: Connect it to InfluxDB before its first start
+  ansible.builtin.template:
+    src: "{{ app_src }}/config_entries.json.j2"
+    dest: "{{ app_dir }}/config/.storage/core.config_entries"
+    force: false
+    mode: "0600"
+  no_log: true
+  when: applications.influxdb | default(false)

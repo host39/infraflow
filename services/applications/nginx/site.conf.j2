@@ -1,18 +1,35 @@
 # {{ ansible_managed }}
-{% set svc = app_def %}
+{% for site in [app_def] + app_def.more_sites | default([]) %}
 server {
     listen 443 ssl;
     http2 on;
-    server_name {{ svc.subdomain }}.{{ infraflow_domain }};
+    server_name {{ site.subdomain }}.{{ infraflow_domain }};
 
-    client_max_body_size {{ svc.proxy.max_body_size | default('10m') }};
+    client_max_body_size {{ site.proxy.max_body_size | default('10m') }};
     add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
-{% for line in svc.proxy.extra | default([]) %}
+{% for line in site.proxy.extra | default([]) %}
     {{ line }}
 {% endfor %}
 
+{% if app in authelia_protects %}
+    # Authelia says whether this visitor may pass; if not, off to its sign-in.
+    location = /authelia-check {
+        internal;
+        set $authelia http://authelia:9091/api/authz/auth-request;
+        proxy_pass $authelia;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Original-Method $request_method;
+        proxy_set_header X-Original-URL https://$host$request_uri;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+    auth_request /authelia-check;
+    auth_request_set $sign_in $upstream_http_location;
+    error_page 401 =302 $sign_in;
+
+{% endif %}
     location / {
-        set $upstream http://{{ svc.upstream }};
+        set $upstream http://{{ site.upstream }};
         proxy_pass $upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -21,6 +38,7 @@ server {
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
-        proxy_read_timeout {{ svc.proxy.read_timeout | default('60s') }};
+        proxy_read_timeout {{ site.proxy.read_timeout | default('60s') }};
     }
 }
+{% endfor %}

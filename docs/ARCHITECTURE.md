@@ -83,8 +83,31 @@ means no containers, no site and no secrets.
 | --- | --- | --- |
 | [Nextcloud](../services/applications/nextcloud) | `cloud` | Files, calendars and contacts |
 | [Immich](../services/applications/immich) | `photos` | Photo and video backup with search |
+| [Jellyfin](../services/applications/jellyfin) | `videos` | Films and series, behind the [VPN container](VPN.md) |
+| [Navidrome](../services/applications/navidrome) | `music` | Your music, for the browser and Subsonic apps |
+| [Audiobookshelf](../services/applications/audiobookshelf) | `audiobooks` | Audiobooks and podcasts |
+| [InfluxDB](../services/applications/influxdb) | `influxdb` | The history of Home Assistant's sensors |
+| [Home Assistant](../services/applications/homeassistant) | `home` | Lights, heating, sensors and automations |
+| [PeerTube](../services/applications/peertube) | `peertube` | Your own video site |
+| [Ente](../services/applications/ente) | `ente`, `ente-api`, `ente-storage`, `ente-albums` | Photos, encrypted before they leave the device |
+| [Paperless-ngx](../services/applications/paperless) | `documents` | Scans and documents, read and searchable |
+| [Joplin Server](../services/applications/joplin) | `notes` | Keeps the Joplin note apps in step |
+| [Linkwarden](../services/applications/linkwarden) | `links` | Bookmarks with a saved copy of each page |
+| [Euro-Office](../services/applications/eurooffice) | `office` | Edits the documents in Nextcloud, together |
+| [Syncthing](../services/applications/syncthing) | `sync`, port 22000 | The same folders on all your devices |
+| [Samba](../services/applications/samba) | port 445 | Network folders for each person |
+| [EteSync](../services/applications/etesync) | `etesync` | Encrypted calendars, contacts and tasks |
+| [Vaultwarden](../services/applications/vaultwarden) | `passwords` | Passwords, for the Bitwarden apps |
+| [Radicale](../services/applications/radicale) | `calendar` | Calendars and contacts, as plain files |
+| [Kanboard](../services/applications/kanboard) | `boards` | Projects as boards with cards |
+| [Firefly III](../services/applications/firefly) | `finance`, `finance-import` | Your money, with an importer for bank files |
+| [Metabase](../services/applications/metabase) | `metabase` | Charts and questions over databases |
+| [SparkyFitness](../services/applications/sparkyfitness) | `fitness` | Food, exercise and measurements |
+| [Gitea](../services/applications/gitea) | `git`, port 2222 | Git repositories, issues and pull requests |
+| [Authelia](../services/applications/authelia) | `auth` | One sign-in with a second factor for other sites |
 
-The address is the name in front of `.lab.example.com`.
+The address is the name in front of `.lab.example.com`. A port answers on the
+server's tailnet address.
 
 [Headscale](HEADSCALE.md) runs on cloud-1, with its switch in
 [`labs/cloud-1/lab.yml`](../labs/cloud-1/lab.yml).
@@ -101,6 +124,7 @@ The address is the name in front of `.lab.example.com`.
 | [Security Hardening](SECURITY-HARDENING.md) | Firewall both ways, SSH, updates, kernel, audit log, containers, laptop |
 | [Machine Setup](MACHINE-SETUP.md) | System basics, SSH, firewall, KDE desktop and apps |
 | [Adding Services and Machines](ADDING-SERVICES.md) | New applications, new machines, platform services |
+| [VPN](VPN.md) | Sending an application's internet traffic through a VPN |
 | [Updates](UPDATES.md) | Dependabot, cooldowns, vulnerability scans |
 | [Leak Prevention](LEAK-PREVENTION.md) | Placeholders, checks, what to do after a leak |
 | [Logos](LOGOS.md) | Where the diagram's product logos come from |

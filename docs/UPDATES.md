@@ -13,8 +13,11 @@ Nothing updates itself.
 4. The deployer pulls `main` and runs `make deploy`. Only the changed
    services restart.
 
-Major versions of Nextcloud and PostgreSQL are never proposed: they need a
-planned migration.
+Major versions of Nextcloud and of the databases are never proposed: they need
+a planned migration. Dependabot cannot follow Ente either, whose images are named
+after commits: look for newer ones at
+[ghcr.io/ente](https://github.com/orgs/ente/packages) once a month, at least 7
+days old, and change server and web together.
 
 ## Security Fixes
 

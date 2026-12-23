@@ -9,8 +9,8 @@ arrives from the LAN.
 
 1. **Access controls:** add the tag and rules from
    [`examples/tailscale-policy.hujson`](../examples/tailscale-policy.hujson):
-   `tag:server` owned by admins, tailnet members may reach servers on HTTP and
-   HTTPS, only admins on SSH.
+   `tag:server` owned by admins, tailnet members may reach servers on HTTP,
+   HTTPS and the ports of Samba, Syncthing and Gitea, only admins on SSH.
 2. **Keys > Generate auth key:** one-off (not reusable), pre-approved, tag
    `tag:server`. Give it to `make secrets`. Tagged machines do not expire, and
    a one-off key is useless once used.

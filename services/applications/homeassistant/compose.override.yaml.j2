@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# USB sticks for Zigbee, Z-Wave and the like: homeassistant_devices (lab.yml).
+services:
+  app:
+    devices: {{ homeassistant_devices | to_json }}

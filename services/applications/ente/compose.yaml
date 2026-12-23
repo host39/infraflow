@@ -1,0 +1,118 @@
+# {{ ansible_managed }}
+name: ente
+
+services:
+  server:
+    image: ghcr.io/ente/server:0ff1d2c49460a197e041035aceab44a4a1b1a132@sha256:a6017ea58c2499bc0c5818d368093e1e8e68fcc8c261c6c49cdcc981a03996e4
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      GIN_MODE: release
+    secrets:
+      - {source: museum, target: /museum.yaml}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    depends_on:
+      db: {condition: service_healthy}
+      storage: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [ente-api]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8080/ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 2m
+      start_interval: 3s
+
+  # Photos on port 3000, albums shared by link on 3002.
+  web:
+    image: ghcr.io/ente/web:a104de2f80920d32e26452a00e310d007e9617ba@sha256:c3b9919b5637da0937fcc6eccde9e3093fbcd4debee9c652e04957e28e5ae0d2
+    restart: unless-stopped
+    environment:
+      ENTE_API_ORIGIN: "https://ente-api.{{ infraflow_domain }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    networks:
+      edge:
+        aliases: [ente-web]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
+
+  # S3 storage in a plain folder. Browsers and phones upload to it directly,
+  # with links the server signs. It holds only encrypted files.
+  storage:
+    image: versity/versitygw:v1.11.0@sha256:8319a530d08d537426e2f855bae5280709795dc73a3f0c347973ef915d6343c5
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    # Reads its keys only from the environment.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export ROOT_ACCESS_KEY=ente ROOT_SECRET_KEY="$$(cat /run/secrets/storage_key)"
+        exec versitygw posix /data
+    environment:
+      VGW_PORT: ":7070"
+      VGW_REGION: home
+      VGW_HEALTH: /health
+      VGW_CORS_ALLOW_ORIGIN: "*"
+    secrets: [storage_key]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - "./storage:/data"
+    networks:
+      edge:
+        aliases: [ente-storage]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:7070/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ente
+      POSTGRES_USER: ente
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ente -d ente"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  db_password: {file: ./secrets/db_password}
+  storage_key: {file: ./secrets/storage_key}
+  museum: {file: ./secrets/museum.yaml}

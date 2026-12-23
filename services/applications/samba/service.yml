@@ -1,0 +1,20 @@
+---
+# Samba: network folders for Windows, macOS, Linux and phones.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Each name under secrets is a person: the user name, a private share of the same
+# name, and a password that `make secrets` makes (samba_john). John Doe and Jane
+# Doe are examples: change the names here, or add more at the end. Everyone also
+# shares the folder `shared`. Connect to \\server-1\john or smb://server-1/john
+# over the tailnet. The files are in /srv/infraflow/samba/shares.
+name: Samba
+about: Network folders over the tailnet, a private one for each person and a shared one.
+secrets:
+  - john
+  - jane
+folders:
+  - {path: data}
+files:
+  - src: config.yml.j2
+    dest: config.yml
+tasks: tasks.yml

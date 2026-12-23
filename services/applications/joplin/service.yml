@@ -1,0 +1,19 @@
+---
+# Joplin Server: keeps the notes of the Joplin apps in step and shares them.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Sign in as admin@localhost; `make secrets` made the password. Create a user for
+# each person under Admin, then choose Joplin Server under Synchronisation in the
+# apps. Turn on end-to-end encryption there too.
+name: Joplin Server
+about: Keeps the notes of the Joplin apps in step on every device, with PostgreSQL on a network of its own.
+subdomain: notes
+upstream: joplin:22300
+secrets:
+  - admin_password
+  - db_password
+proxy:
+  max_body_size: 200M
+check:
+  path: /api/ping
+  expect: Joplin Server is running

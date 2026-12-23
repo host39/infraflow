@@ -11,6 +11,7 @@ example machines; your own machines live in a private copy of this repository (s
 | Kind | Use |
 | --- | --- |
 | Machines | `server-1`, `cloud-1`, `laptop-1` |
+| People | `admin`, John Doe (`john`), Jane Doe (`jane`) |
 | Domains | `example.com`, `lab.example.com`, `example.net` |
 | Tailnet | `<tailnet>.ts.net` |
 | IP addresses | `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` |

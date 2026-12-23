@@ -23,6 +23,9 @@ export SOPS_AGE_KEY_FILE="$work/age.key"
 domain=lab.example.com
 apps=("$@")
 if [[ ${#apps[@]} -eq 0 ]]; then apps=(nextcloud); fi
+# Tested behind Authelia's sign-in instead of openly.
+protected=""
+if [[ " ${apps[*]} " == *" authelia "* ]]; then protected=gitea; fi
 machine=server-1
 if [[ "${apps[*]}" == headscale ]]; then machine=cloud-1; fi
 
@@ -51,6 +54,7 @@ docker_install: false
 hardening_auto_reboot: false
 hardening_disabled_services: []
 headscale_acme_server: https://pebble:14000/dir
+authelia_protects: [$protected]
 lego_acme_server: https://pebble:14000/dir
 lego_dns_provider: exec
 lego_networks: [acme-test]
@@ -62,6 +66,13 @@ lego_extra_env:
 lego_extra_volumes:
   - $repo/ci/acme-test/hook.sh:/hooks/hook.sh:ro
 EOF
+if [[ " ${apps[*]} " == *" jellyfin "* ]]; then
+  export VPN_TEST_DIR="$work/vpn"
+  mkdir "$VPN_TEST_DIR"
+  docker compose -f "$repo/ci/vpn-test/compose.yaml" up -d --wait
+  sudo install -m 600 -o "$(id -u)" "$VPN_TEST_DIR/client.conf" "$work/vpn.conf"
+  export JELLYFIN_VPN_CONFIG="$work/vpn.conf"
+fi
 if [[ "$machine" == cloud-1 ]]; then
   # Headscale must reach the test CA and trust it, besides the usual ones.
   pebble="$(docker compose -f "$repo/ci/acme-test/compose.yaml" ps -q pebble)"
@@ -113,6 +124,13 @@ fi
 echo "== Every application answers through nginx (check: in its service.yml)"
 python3 "$repo/ci/applications.py" checks "${apps[@]}" >"$work/checks"
 while IFS=$'\t' read -r app name path expect; do
+  if [[ "$app" == "$protected" ]]; then
+    target="$(curl --noproxy '*' -sS -o /dev/null -w '%{redirect_url}' --cacert "$work/root.pem" \
+      --resolve "*:443:127.0.0.1" "https://$name.$domain$path")"
+    [[ "$target" == "https://auth.$domain/"* ]]
+    echo "ok: $app sends visitors to Authelia first"
+    continue
+  fi
   answer="$(get "$name" "$path" || true)"
   if [[ "$answer" != *"$expect"* ]]; then
     echo "$app: https://$name.$domain$path does not answer with: $expect" >&2
@@ -126,6 +144,55 @@ if [[ " ${apps[*]} " == *" nextcloud "* ]]; then
   occ=(sudo docker compose --project-directory /srv/infraflow/nextcloud exec -T -u www-data app php occ)
   [[ "$("${occ[@]}" config:system:get dbtype)" == pgsql ]]
   [[ "$("${occ[@]}" config:system:get memcache.locking)" == *Redis* ]]
+fi
+
+if [[ " ${apps[*]} " == *" jellyfin "* ]]; then
+  echo "== Jellyfin reaches the internet through the VPN and only through it"
+  jellyfin=(sudo docker compose --project-directory /srv/infraflow/jellyfin exec -T app)
+  "${jellyfin[@]}" curl -fsS -m 20 -o /dev/null https://www.cloudflare.com/
+  docker compose -f "$repo/ci/vpn-test/compose.yaml" stop
+  if "${jellyfin[@]}" curl -fsS -m 10 -o /dev/null https://www.cloudflare.com/; then
+    echo "Jellyfin reached the internet without the VPN" >&2
+    exit 1
+  fi
+  [[ "$(get videos /health)" == Healthy ]]
+  docker compose -f "$repo/ci/vpn-test/compose.yaml" start --wait
+fi
+
+if [[ " ${apps[*]} " == *" homeassistant "* && " ${apps[*]} " == *" influxdb "* ]]; then
+  echo "== Home Assistant's history arrives in InfluxDB"
+  # shellcheck disable=SC2016 # expanded in the container
+  query='influx query --org home --token "$(cat /run/secrets/admin_token)" --raw \
+    "from(bucket: \"homeassistant\") |> range(start: -1h) |> limit(n: 1)"'
+  for _ in {1..30}; do
+    rows="$(sudo docker compose --project-directory /srv/infraflow/influxdb exec -T app sh -c "$query" || true)"
+    [[ "$rows" != *entity_id* ]] || break
+    sleep 5
+  done
+  [[ "$rows" == *entity_id* ]]
+fi
+
+if [[ " ${apps[*]} " == *" ente "* ]]; then
+  echo "== Ente's containers reach its storage at the address browsers use"
+  storage="$(sudo docker compose --project-directory /srv/infraflow/ente exec -T web \
+    curl -fsSk "https://ente-storage.$domain/health")"
+  [[ "$storage" == OK ]]
+fi
+
+if [[ " ${apps[*]} " == *" samba "* ]]; then
+  echo "== Samba: a private folder for each person, and a shared one"
+  smb() { # person share command
+    # shellcheck disable=SC2016 # expanded in the container
+    sudo docker compose --project-directory /srv/infraflow/samba exec -T app sh -c \
+      'smbclient "//127.0.0.1/$2" "$(cat "/run/secrets/$1")" -m SMB3 -U "$1" -c "$3"' sh "$@"
+  }
+  smb john john "put /etc/hostname mine"
+  smb john shared "put /etc/hostname ours"
+  smb jane shared "get ours /dev/null"
+  if smb jane john "ls"; then
+    echo "jane can open john's folder" >&2
+    exit 1
+  fi
 fi
 
 if [[ "$machine" == cloud-1 ]]; then

@@ -1,0 +1,83 @@
+# {{ ansible_managed }}
+name: authelia
+
+services:
+  app:
+    image: authelia/authelia:4.39.28@sha256:bd97cff4fcbf715b5ff1f9ae286afbe6033afce385302520b0368122d43a6f54
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    # The first start makes the account admin.
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ ! -f /config/users.yml ]; then
+          hash="$$(authelia crypto hash generate argon2 --password "$$(cat /run/secrets/admin_password)")"
+          printf 'users:\n  admin:\n    displayname: Admin\n    email: %s\n    password: "%s"\n' \
+            "$$ADMIN_EMAIL" "$${hash#Digest: }" >/config/users.yml
+        fi
+        exec authelia --config /configuration.yml
+    environment:
+      ADMIN_EMAIL: "admin@{{ infraflow_domain }}"
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/jwt_secret
+      AUTHELIA_SESSION_SECRET_FILE: /run/secrets/session_secret
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/encryption_key
+      AUTHELIA_STORAGE_POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      TZ: "{{ system_timezone }}"
+    secrets: [admin_password, db_password, encryption_key, jwt_secret, session_secret]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - "./config:/config"
+      - "./configuration.yml:/configuration.yml:ro"
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [authelia]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:9091/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: authelia
+      POSTGRES_USER: authelia
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authelia -d authelia"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}
+  encryption_key: {file: ./secrets/encryption_key}
+  jwt_secret: {file: ./secrets/jwt_secret}
+  session_secret: {file: ./secrets/session_secret}

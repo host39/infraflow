@@ -392,6 +392,91 @@ const MODEL = {
    "ports": [],
    "where": "Internet, Outbound Only"
   },
+  "server-1:audiobookshelf": {
+   "about": "Audiobooks and podcasts, with your place kept on every device.",
+   "containers": [
+    "server-1:audiobookshelf:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/audiobookshelf/service.yml",
+   "fqdn": "audiobooks.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Audiobookshelf",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "audiobooks.lab.example.com",
+     "upstream": "audiobookshelf:13378"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:audiobookshelf:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "audiobookshelf"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/audiobookshelf/compose.yaml",
+   "icon": "app",
+   "image": "audiobookshelf:2.39.0",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "13378/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:authelia": {
+   "about": "One sign-in with a second factor, asked before the sites that have none of their own, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:authelia:app",
+    "server-1:authelia:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/authelia/service.yml",
+   "fqdn": "auth.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Authelia",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "auth.lab.example.com",
+     "upstream": "authelia:9091"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:authelia:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "authelia"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/authelia/compose.yaml",
+   "icon": "app",
+   "image": "authelia:4.39.28",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "9091/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:authelia:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/authelia/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
   "server-1:docker": {
    "about": "Runs every container. Applications reach each other only over their own networks and the edge network in front of nginx.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/ADDING-SERVICES.md",
@@ -400,6 +485,272 @@ const MODEL = {
    "name": "Docker Engine",
    "ports": [],
    "where": "Host (Plain Linux)"
+  },
+  "server-1:ente": {
+   "about": "Photos and videos, encrypted on your devices before upload, with PostgreSQL and S3 storage of its own.",
+   "containers": [
+    "server-1:ente:server",
+    "server-1:ente:web",
+    "server-1:ente:storage",
+    "server-1:ente:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/ente/service.yml",
+   "fqdn": "ente.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Ente",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "ente.lab.example.com",
+     "upstream": "ente-web:3000"
+    },
+    {
+     "fqdn": "ente-api.lab.example.com",
+     "upstream": "ente-api:8080"
+    },
+    {
+     "fqdn": "ente-albums.lab.example.com",
+     "upstream": "ente-web:3002"
+    },
+    {
+     "fqdn": "ente-storage.lab.example.com",
+     "upstream": "ente-storage:7070"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:ente:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/ente/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:ente:server": {
+   "about": "The application itself.",
+   "aliases": [
+    "ente-api"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/ente/compose.yaml",
+   "icon": "app",
+   "image": "server:0ff1d2c",
+   "machine": "server-1",
+   "name": "server",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:ente:storage": {
+   "about": "Where the application's files are stored.",
+   "aliases": [
+    "ente-storage"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/ente/compose.yaml",
+   "icon": "storage",
+   "image": "versitygw:v1.11.0",
+   "machine": "server-1",
+   "name": "storage",
+   "ports": [
+    "7070/tcp, on the edge network for nginx"
+   ],
+   "role": "storage",
+   "where": "Docker"
+  },
+  "server-1:ente:web": {
+   "about": "The application itself.",
+   "aliases": [
+    "ente-web"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/ente/compose.yaml",
+   "icon": "app",
+   "image": "web:a104de2",
+   "machine": "server-1",
+   "name": "web",
+   "ports": [
+    "3000/tcp, on the edge network for nginx",
+    "3002/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:etesync": {
+   "about": "Calendars, contacts and tasks, encrypted on your devices, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:etesync:app",
+    "server-1:etesync:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/etesync/service.yml",
+   "fqdn": "etesync.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "EteSync",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "etesync.lab.example.com",
+     "upstream": "etesync:3735"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:etesync:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "etesync"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/etesync/compose.yaml",
+   "icon": "app",
+   "image": "etebase:0.14.2",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "3735/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:etesync:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/etesync/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:eurooffice": {
+   "about": "Documents, sheets and slides edited together in the browser. It opens the files that are in Nextcloud.",
+   "containers": [
+    "server-1:eurooffice:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/eurooffice/service.yml",
+   "fqdn": "office.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Euro-Office",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "office.lab.example.com",
+     "upstream": "eurooffice:80"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:eurooffice:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "eurooffice"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/eurooffice/compose.yaml",
+   "icon": "app",
+   "image": "documentserver:v9.3.8",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "80/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:firefly": {
+   "about": "Where your money goes, with budgets, bills and an importer for bank files, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:firefly:app",
+    "server-1:firefly:cron",
+    "server-1:firefly:importer",
+    "server-1:firefly:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/firefly/service.yml",
+   "fqdn": "finance.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Firefly III",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "finance.lab.example.com",
+     "upstream": "firefly:8080"
+    },
+    {
+     "fqdn": "finance-import.lab.example.com",
+     "upstream": "firefly-import:8080"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:firefly:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "firefly"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/firefly/compose.yaml",
+   "icon": "app",
+   "image": "core:version-6.7.20",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:firefly:cron": {
+   "about": "Background jobs for the application.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/firefly/compose.yaml",
+   "icon": "worker",
+   "image": "core:version-6.7.20",
+   "machine": "server-1",
+   "name": "cron",
+   "ports": [],
+   "role": "worker",
+   "where": "Docker"
+  },
+  "server-1:firefly:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/firefly/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:firefly:importer": {
+   "about": "The application itself.",
+   "aliases": [
+    "firefly-import"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/firefly/compose.yaml",
+   "icon": "app",
+   "image": "data-importer:version-2.3.12",
+   "machine": "server-1",
+   "name": "importer",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
   },
   "server-1:firewall": {
    "about": "Inbound only on the tailnet, plus Tailscale's own port. Packets for the tailnet address that arrive from the LAN are dropped. Outbound only web, DNS, NTP and Tailscale.",
@@ -410,6 +761,57 @@ const MODEL = {
    "ports": [],
    "where": "Host (Plain Linux)"
   },
+  "server-1:gitea": {
+   "about": "Git repositories with issues, pull requests and packages, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:gitea:app",
+    "server-1:gitea:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/gitea/service.yml",
+   "fqdn": "git.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Gitea",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "git.lab.example.com",
+     "upstream": "gitea:3000"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:gitea:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "gitea"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/gitea/compose.yaml",
+   "icon": "app",
+   "image": "gitea:1.27.3-rootless",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "3000/tcp, on the edge network for nginx",
+    "2222/tcp, on the tailnet address"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:gitea:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/gitea/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
   "server-1:hardening": {
    "about": "Security updates, kernel settings, AppArmor, the audit log, unused services masked, Lynis.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/SECURITY-HARDENING.md",
@@ -418,6 +820,41 @@ const MODEL = {
    "name": "Hardening",
    "ports": [],
    "where": "Host (Plain Linux)"
+  },
+  "server-1:homeassistant": {
+   "about": "Lights, heating, sensors and automations in one place, with their history kept in InfluxDB.",
+   "containers": [
+    "server-1:homeassistant:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/homeassistant/service.yml",
+   "fqdn": "home.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Home Assistant",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "home.lab.example.com",
+     "upstream": "homeassistant:8123"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:homeassistant:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "homeassistant"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/homeassistant/compose.yaml",
+   "icon": "app",
+   "image": "home-assistant:2026.12.2",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8123/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
   },
   "server-1:immich": {
    "about": "Photo and video backup from your phone, with search by face and content.",
@@ -497,6 +934,189 @@ const MODEL = {
    "role": "app",
    "where": "Docker"
   },
+  "server-1:influxdb": {
+   "about": "Keeps the history of every Home Assistant sensor, with charts and queries.",
+   "containers": [
+    "server-1:influxdb:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/influxdb/service.yml",
+   "fqdn": "influxdb.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "InfluxDB",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "influxdb.lab.example.com",
+     "upstream": "influxdb:8086"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:influxdb:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "influxdb"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/influxdb/compose.yaml",
+   "icon": "app",
+   "image": "influxdb:2.10.1",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8086/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:jellyfin": {
+   "about": "Films, series and home videos on every screen. Its internet traffic leaves through the VPN container.",
+   "containers": [
+    "server-1:jellyfin:vpn",
+    "server-1:jellyfin:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/jellyfin/service.yml",
+   "fqdn": "videos.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Jellyfin",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "videos.lab.example.com",
+     "upstream": "jellyfin:8096"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:jellyfin:app": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/jellyfin/compose.yaml",
+   "icon": "app",
+   "image": "jellyfin:10.11.11",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:jellyfin:vpn": {
+   "about": "A VPN client. The application shares its network, so its internet traffic leaves through the VPN or not at all.",
+   "aliases": [
+    "jellyfin"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/jellyfin/compose.yaml",
+   "icon": "vpn",
+   "image": "gluetun:v3.41.3",
+   "machine": "server-1",
+   "name": "vpn",
+   "ports": [
+    "8096/tcp, on the edge network for nginx"
+   ],
+   "role": "vpn",
+   "where": "Docker"
+  },
+  "server-1:joplin": {
+   "about": "Keeps the notes of the Joplin apps in step on every device, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:joplin:app",
+    "server-1:joplin:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/joplin/service.yml",
+   "fqdn": "notes.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Joplin Server",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "notes.lab.example.com",
+     "upstream": "joplin:22300"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:joplin:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "joplin"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/joplin/compose.yaml",
+   "icon": "app",
+   "image": "server:3.7.6",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "22300/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:joplin:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/joplin/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:kanboard": {
+   "about": "Projects as boards with cards that move from column to column, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:kanboard:app",
+    "server-1:kanboard:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/kanboard/service.yml",
+   "fqdn": "boards.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Kanboard",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "boards.lab.example.com",
+     "upstream": "kanboard:80"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:kanboard:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "kanboard"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/kanboard/compose.yaml",
+   "icon": "app",
+   "image": "kanboard:v1.2.59",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "80/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:kanboard:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/kanboard/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
   "server-1:lego": {
    "about": "Gets the wildcard certificate from Let's Encrypt by DNS-01: it writes a temporary TXT record at the DNS provider, then saves the certificate for nginx.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/DNS-PROVIDERS.md",
@@ -518,6 +1138,141 @@ const MODEL = {
    "name": "Renewal Timer",
    "ports": [],
    "where": "Host (Plain Linux)"
+  },
+  "server-1:linkwarden": {
+   "about": "Bookmarks with a saved copy of every page, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:linkwarden:app",
+    "server-1:linkwarden:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/linkwarden/service.yml",
+   "fqdn": "links.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Linkwarden",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "links.lab.example.com",
+     "upstream": "linkwarden:3000"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:linkwarden:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "linkwarden"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/linkwarden/compose.yaml",
+   "icon": "app",
+   "image": "linkwarden:v2.17.0",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "3000/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:linkwarden:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/linkwarden/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:metabase": {
+   "about": "Questions and charts over your databases, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:metabase:app",
+    "server-1:metabase:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/metabase/service.yml",
+   "fqdn": "metabase.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Metabase",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "metabase.lab.example.com",
+     "upstream": "metabase:3000"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:metabase:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "metabase"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/metabase/compose.yaml",
+   "icon": "app",
+   "image": "metabase:v0.66.1.1",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "3000/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:metabase:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/metabase/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:navidrome": {
+   "about": "Your music collection, for the browser and any Subsonic app on your phone.",
+   "containers": [
+    "server-1:navidrome:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/navidrome/service.yml",
+   "fqdn": "music.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Navidrome",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "music.lab.example.com",
+     "upstream": "navidrome:4533"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:navidrome:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "navidrome"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/navidrome/compose.yaml",
+   "icon": "app",
+   "image": "navidrome:0.65.0",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "4533/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
   },
   "server-1:nextcloud": {
    "about": "Files, calendars and contacts, with PostgreSQL and Valkey on a network of their own.",
@@ -609,6 +1364,288 @@ const MODEL = {
    ],
    "where": "Docker"
   },
+  "server-1:paperless": {
+   "about": "Scans and documents, read with OCR, tagged and searchable, with PostgreSQL and Valkey on a network of their own.",
+   "containers": [
+    "server-1:paperless:app",
+    "server-1:paperless:gotenberg",
+    "server-1:paperless:tika",
+    "server-1:paperless:db",
+    "server-1:paperless:cache"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/service.yml",
+   "fqdn": "documents.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Paperless-ngx",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "documents.lab.example.com",
+     "upstream": "paperless:8000"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:paperless:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "paperless"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/compose.yaml",
+   "icon": "app",
+   "image": "paperless-ngx:3.6.1",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8000/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:paperless:cache": {
+   "about": "The application's cache, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/compose.yaml",
+   "icon": "cache",
+   "image": "valkey:9.2.2-trixie",
+   "machine": "server-1",
+   "name": "cache",
+   "ports": [
+    "6379/tcp, inside the application's network"
+   ],
+   "role": "cache",
+   "where": "Docker"
+  },
+  "server-1:paperless:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:paperless:gotenberg": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/compose.yaml",
+   "icon": "app",
+   "image": "gotenberg:8.40.0",
+   "machine": "server-1",
+   "name": "gotenberg",
+   "ports": [],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:paperless:tika": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/paperless/compose.yaml",
+   "icon": "app",
+   "image": "tika:3.3.1.0",
+   "machine": "server-1",
+   "name": "tika",
+   "ports": [],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:peertube": {
+   "about": "Your own video site with channels and playlists, with PostgreSQL and Valkey on a network of their own.",
+   "containers": [
+    "server-1:peertube:app",
+    "server-1:peertube:db",
+    "server-1:peertube:cache"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/peertube/service.yml",
+   "fqdn": "peertube.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "PeerTube",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "peertube.lab.example.com",
+     "upstream": "peertube:9000"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:peertube:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "peertube"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/peertube/compose.yaml",
+   "icon": "app",
+   "image": "peertube:v8.3.2-trixie",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "9000/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:peertube:cache": {
+   "about": "The application's cache, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/peertube/compose.yaml",
+   "icon": "cache",
+   "image": "valkey:9.2.2-trixie",
+   "machine": "server-1",
+   "name": "cache",
+   "ports": [
+    "6379/tcp, inside the application's network"
+   ],
+   "role": "cache",
+   "where": "Docker"
+  },
+  "server-1:peertube:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/peertube/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:radicale": {
+   "about": "Calendars, contacts and tasks for any app that speaks CalDAV and CardDAV, kept as plain files.",
+   "containers": [
+    "server-1:radicale:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/radicale/service.yml",
+   "fqdn": "calendar.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Radicale",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "calendar.lab.example.com",
+     "upstream": "radicale:5232"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:radicale:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "radicale"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/radicale/compose.yaml",
+   "icon": "app",
+   "image": "radicale:3.9.3",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "5232/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:samba": {
+   "about": "Network folders over the tailnet, a private one for each person and a shared one.",
+   "containers": [
+    "server-1:samba:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/samba/service.yml",
+   "fqdn": null,
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Samba",
+   "ports": [],
+   "sites": [],
+   "where": "Docker"
+  },
+  "server-1:samba:app": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/samba/compose.yaml",
+   "icon": "app",
+   "image": "samba:4.23.8",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "445/tcp, on the tailnet address"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:sparkyfitness": {
+   "about": "Food, exercise, water and body measurements in one diary, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:sparkyfitness:app",
+    "server-1:sparkyfitness:server",
+    "server-1:sparkyfitness:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/sparkyfitness/service.yml",
+   "fqdn": "fitness.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "SparkyFitness",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "fitness.lab.example.com",
+     "upstream": "sparkyfitness:8080"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:sparkyfitness:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "sparkyfitness"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/sparkyfitness/compose.yaml",
+   "icon": "app",
+   "image": "sparkyfitness:v1.13.2",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:sparkyfitness:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/sparkyfitness/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:sparkyfitness:server": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/sparkyfitness/compose.yaml",
+   "icon": "app",
+   "image": "sparkyfitness_server:v1.13.2",
+   "machine": "server-1",
+   "name": "server",
+   "ports": [],
+   "role": "app",
+   "where": "Docker"
+  },
   "server-1:ssh": {
    "about": "Keys only, no root login, allowed users only, post-quantum key exchange.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
@@ -629,6 +1666,43 @@ const MODEL = {
    "ports": [],
    "where": "Host (Plain Linux)"
   },
+  "server-1:syncthing": {
+   "about": "Keeps folders the same on all your devices, straight from one to the other.",
+   "containers": [
+    "server-1:syncthing:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/syncthing/service.yml",
+   "fqdn": "sync.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Syncthing",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "sync.lab.example.com",
+     "upstream": "syncthing:8384"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:syncthing:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "syncthing"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/syncthing/compose.yaml",
+   "icon": "app",
+   "image": "syncthing:2.2.0",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8384/tcp, on the edge network for nginx",
+    "22000/tcp, on the tailnet address",
+    "22000/udp, on the tailnet address"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
   "server-1:system": {
    "about": "Hostname, time zone, locale, clock sync, CPU microcode, common shell tools and automatic security updates.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/MACHINE-SETUP.md",
@@ -648,6 +1722,56 @@ const MODEL = {
     "41641/udp, direct connections"
    ],
    "where": "Host (Plain Linux)"
+  },
+  "server-1:vaultwarden": {
+   "about": "Passwords for the Bitwarden apps, encrypted on your devices, with PostgreSQL on a network of its own.",
+   "containers": [
+    "server-1:vaultwarden:app",
+    "server-1:vaultwarden:db"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/vaultwarden/service.yml",
+   "fqdn": "passwords.lab.example.com",
+   "icon": "box",
+   "machine": "server-1",
+   "name": "Vaultwarden",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "passwords.lab.example.com",
+     "upstream": "vaultwarden:8080"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:vaultwarden:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "vaultwarden"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/vaultwarden/compose.yaml",
+   "icon": "app",
+   "image": "server:1.37.5",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:vaultwarden:db": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/vaultwarden/compose.yaml",
+   "icon": "database",
+   "image": "postgres:18.7-trixie",
+   "machine": "server-1",
+   "name": "db",
+   "ports": [
+    "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
   }
  },
  "links": [
@@ -736,6 +1860,138 @@ const MODEL = {
    "type": "internal"
   },
   {
+   "from": "server-1:jellyfin:app",
+   "label": "Depends on",
+   "to": "server-1:jellyfin:vpn",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:peertube:app",
+   "label": "Depends on",
+   "to": "server-1:peertube:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:peertube:app",
+   "label": "Depends on",
+   "to": "server-1:peertube:cache",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:ente:server",
+   "label": "Depends on",
+   "to": "server-1:ente:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:ente:server",
+   "label": "Depends on",
+   "to": "server-1:ente:storage",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:paperless:app",
+   "label": "Depends on",
+   "to": "server-1:paperless:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:paperless:app",
+   "label": "Depends on",
+   "to": "server-1:paperless:cache",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:paperless:app",
+   "label": "Depends on",
+   "to": "server-1:paperless:gotenberg",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:paperless:app",
+   "label": "Depends on",
+   "to": "server-1:paperless:tika",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:joplin:app",
+   "label": "Depends on",
+   "to": "server-1:joplin:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:linkwarden:app",
+   "label": "Depends on",
+   "to": "server-1:linkwarden:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:etesync:app",
+   "label": "Depends on",
+   "to": "server-1:etesync:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:vaultwarden:app",
+   "label": "Depends on",
+   "to": "server-1:vaultwarden:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:kanboard:app",
+   "label": "Depends on",
+   "to": "server-1:kanboard:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:firefly:app",
+   "label": "Depends on",
+   "to": "server-1:firefly:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:firefly:cron",
+   "label": "Depends on",
+   "to": "server-1:firefly:app",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:firefly:importer",
+   "label": "Depends on",
+   "to": "server-1:firefly:app",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:metabase:app",
+   "label": "Depends on",
+   "to": "server-1:metabase:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:sparkyfitness:app",
+   "label": "Depends on",
+   "to": "server-1:sparkyfitness:server",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:sparkyfitness:server",
+   "label": "Depends on",
+   "to": "server-1:sparkyfitness:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:gitea:app",
+   "label": "Depends on",
+   "to": "server-1:gitea:db",
+   "type": "internal"
+  },
+  {
+   "from": "server-1:authelia:app",
+   "label": "Depends on",
+   "to": "server-1:authelia:db",
+   "type": "internal"
+  },
+  {
    "from": "server-1:nginx",
    "label": "https://cloud.lab.example.com to nextcloud:80",
    "to": "server-1:nextcloud:app",
@@ -745,6 +2001,156 @@ const MODEL = {
    "from": "server-1:nginx",
    "label": "https://photos.lab.example.com to immich:2283",
    "to": "server-1:immich:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://videos.lab.example.com to jellyfin:8096",
+   "to": "server-1:jellyfin:vpn",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://music.lab.example.com to navidrome:4533",
+   "to": "server-1:navidrome:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://audiobooks.lab.example.com to audiobookshelf:13378",
+   "to": "server-1:audiobookshelf:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://influxdb.lab.example.com to influxdb:8086",
+   "to": "server-1:influxdb:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://home.lab.example.com to homeassistant:8123",
+   "to": "server-1:homeassistant:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://peertube.lab.example.com to peertube:9000",
+   "to": "server-1:peertube:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://ente.lab.example.com to ente-web:3000",
+   "to": "server-1:ente:web",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://ente-api.lab.example.com to ente-api:8080",
+   "to": "server-1:ente:server",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://ente-albums.lab.example.com to ente-web:3002",
+   "to": "server-1:ente:web",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://ente-storage.lab.example.com to ente-storage:7070",
+   "to": "server-1:ente:storage",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://documents.lab.example.com to paperless:8000",
+   "to": "server-1:paperless:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://notes.lab.example.com to joplin:22300",
+   "to": "server-1:joplin:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://links.lab.example.com to linkwarden:3000",
+   "to": "server-1:linkwarden:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://office.lab.example.com to eurooffice:80",
+   "to": "server-1:eurooffice:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://sync.lab.example.com to syncthing:8384",
+   "to": "server-1:syncthing:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://etesync.lab.example.com to etesync:3735",
+   "to": "server-1:etesync:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://passwords.lab.example.com to vaultwarden:8080",
+   "to": "server-1:vaultwarden:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://calendar.lab.example.com to radicale:5232",
+   "to": "server-1:radicale:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://boards.lab.example.com to kanboard:80",
+   "to": "server-1:kanboard:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://finance.lab.example.com to firefly:8080",
+   "to": "server-1:firefly:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://finance-import.lab.example.com to firefly-import:8080",
+   "to": "server-1:firefly:importer",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://metabase.lab.example.com to metabase:3000",
+   "to": "server-1:metabase:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://fitness.lab.example.com to sparkyfitness:8080",
+   "to": "server-1:sparkyfitness:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://git.lab.example.com to gitea:3000",
+   "to": "server-1:gitea:app",
+   "type": "route"
+  },
+  {
+   "from": "server-1:nginx",
+   "label": "https://auth.lab.example.com to authelia:9091",
+   "to": "server-1:authelia:app",
    "type": "route"
   },
   {
@@ -827,7 +2233,29 @@ const MODEL = {
   {
    "apps": [
     "server-1:nextcloud",
-    "server-1:immich"
+    "server-1:immich",
+    "server-1:jellyfin",
+    "server-1:navidrome",
+    "server-1:audiobookshelf",
+    "server-1:influxdb",
+    "server-1:homeassistant",
+    "server-1:peertube",
+    "server-1:ente",
+    "server-1:paperless",
+    "server-1:joplin",
+    "server-1:linkwarden",
+    "server-1:eurooffice",
+    "server-1:syncthing",
+    "server-1:samba",
+    "server-1:etesync",
+    "server-1:vaultwarden",
+    "server-1:radicale",
+    "server-1:kanboard",
+    "server-1:firefly",
+    "server-1:metabase",
+    "server-1:sparkyfitness",
+    "server-1:gitea",
+    "server-1:authelia"
    ],
    "docs": "https://github.com/host39/infraflow/blob/main/labs/server-1/lab.yml",
    "edge": [
@@ -877,7 +2305,7 @@ const MODEL = {
  "public": [
   "Headscale on cloud-1"
  ],
- "summary": "2 servers, 1 client, 3 applications on, 0 off",
+ "summary": "2 servers, 1 client, 25 applications on, 0 off",
  "traffic": {
   "cert": "Certificates",
   "dns": "DNS",

@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+auth:
+{% for person in app_def.secrets %}
+  - user: {{ person }}
+    group: people
+    uid: {{ 11000 + loop.index }}
+    gid: 11000
+    password_file: /run/secrets/{{ person }}
+{% endfor %}
+global:
+  - "server min protocol = SMB3"
+  - "server smb encrypt = required"
+  - "restrict anonymous = 2"
+share:
+  - name: shared
+    path: /shares/shared
+    readonly: no
+    guestok: no
+    validusers: "@people"
+{% for person in app_def.secrets %}
+  - name: {{ person }}
+    path: /shares/{{ person }}
+    readonly: no
+    guestok: no
+    validusers: {{ person }}
+{% endfor %}

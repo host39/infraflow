@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+# Written by every deploy. Your own YAML goes in packages/<name>.yaml.
+default_config:
+
+homeassistant:
+  external_url: "https://{{ app_fqdn }}"
+  internal_url: "https://{{ app_fqdn }}"
+  packages: !include_dir_named packages
+
+# nginx is in front; trust what it says about the client.
+http:
+  use_x_forwarded_for: true
+  trusted_proxies: ["{{ infraflow_edge_subnet }}"]
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+{% if applications.influxdb | default(false) %}
+
+# What goes to InfluxDB. The connection is under Settings, Devices & services.
+influxdb:
+  exclude:
+    domains: [automation, camera, event, persistent_notification, scene, script, update]
+{% endif %}

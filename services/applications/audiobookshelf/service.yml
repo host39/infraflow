@@ -1,0 +1,23 @@
+---
+# Audiobookshelf: audiobooks and podcasts, with your place kept on every device.
+# How a service folder works: docs/ADDING-SERVICES.md
+# Put books in the audiobooks folder of media_root (lab.yml). On the first
+# visit create the administrator, then add libraries for /audiobooks and
+# /podcasts.
+name: Audiobookshelf
+about: Audiobooks and podcasts, with your place kept on every device.
+subdomain: audiobooks
+upstream: audiobookshelf:13378
+folders:
+  - {path: config, owner: "{{ infraflow_app_user }}"}
+  - {path: metadata, owner: "{{ infraflow_app_user }}"}
+  - {path: podcasts, owner: "{{ infraflow_app_user }}"}
+  - {path: "{{ media_root }}/audiobooks"}
+proxy:
+  max_body_size: 10G
+  read_timeout: 600s
+  extra:
+    - proxy_request_buffering off;
+check:
+  path: /ping
+  expect: '"success":true'

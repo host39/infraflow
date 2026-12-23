@@ -1,0 +1,25 @@
+---
+# Gitea: Git repositories with issues, pull requests and packages.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The first account created on the site is the administrator. Then set
+# gitea_registration: false in lab.yml. Clone over HTTPS, or over SSH with
+# ssh://git@server-1:2222/<owner>/<repository>.git on the tailnet.
+name: Gitea
+about: Git repositories with issues, pull requests and packages, with PostgreSQL on a network of its own.
+subdomain: git
+upstream: gitea:3000
+secrets:
+  - db_password
+  - internal_token
+  - secret_key
+folders:
+  # The user git of the image.
+  - {path: data, owner: "1000:1000"}
+  - {path: config, owner: "1000:1000"}
+proxy:
+  max_body_size: 2G
+  read_timeout: 600s
+check:
+  path: /api/healthz
+  expect: pass

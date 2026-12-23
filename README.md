@@ -66,7 +66,7 @@ and the applications run in containers ([Architecture](docs/ARCHITECTURE.md)).
 ## For Developers
 
 - See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for features, layout and what runs where.
-- See [MACHINE-SETUP.md](docs/MACHINE-SETUP.md), [SECRETS.md](docs/SECRETS.md), [TAILSCALE.md](docs/TAILSCALE.md), [HEADSCALE.md](docs/HEADSCALE.md), [DNS-PROVIDERS.md](docs/DNS-PROVIDERS.md) and [UPDATES.md](docs/UPDATES.md) for each part.
+- See [MACHINE-SETUP.md](docs/MACHINE-SETUP.md), [SECRETS.md](docs/SECRETS.md), [TAILSCALE.md](docs/TAILSCALE.md), [HEADSCALE.md](docs/HEADSCALE.md), [VPN.md](docs/VPN.md), [DNS-PROVIDERS.md](docs/DNS-PROVIDERS.md) and [UPDATES.md](docs/UPDATES.md) for each part.
 - See [SECURITY-HARDENING.md](docs/SECURITY-HARDENING.md) for what is locked down and how to loosen each part.
 - See [DEV.md](docs/DEV.md) for checks and the diagram, [LEAK-PREVENTION.md](docs/LEAK-PREVENTION.md) before publishing anything.
 - See [CLAUDE.md](CLAUDE.md) for AI assistants.

@@ -1,0 +1,34 @@
+---
+# PeerTube: your own video site, with channels, playlists and comments.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Sign in as root; `make secrets` made the password. PeerTube reads its
+# settings from the environment here and from Administration on the site. It
+# sends no email until you add a mail server there (docs.joinpeertube.org).
+# Other PeerTube sites cannot reach this one: it is inside your tailnet.
+name: PeerTube
+about: Your own video site with channels and playlists, with PostgreSQL and Valkey on a network of their own.
+subdomain: peertube
+upstream: peertube:9000
+secrets:
+  - admin_password
+  - db_password
+  - secret
+  - valkey_password
+folders:
+  # The user peertube of the image.
+  - {path: data, owner: "999:999"}
+  - {path: config, owner: "999:999"}
+files:
+  - src: valkey.conf.j2
+    dest: secrets/valkey.conf
+    mode: "0444"
+proxy:
+  max_body_size: 12G
+  read_timeout: 600s
+  extra:
+    - proxy_request_buffering off;
+check:
+  path: /api/v1/ping
+  expect: pong
+wait_timeout: 600
