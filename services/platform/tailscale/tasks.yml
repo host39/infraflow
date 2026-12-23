@@ -2,7 +2,8 @@
 # Tailscale, on every machine. What it does:
 #   - adds Tailscale's apt repository, installs tailscale, starts tailscaled
 #   - joins the tailnet once, with tailscale_auth_key from the secrets file,
-#     under the machine's name; the key file lives in /run and is removed
+#     under the machine's name; the key file lives in /run and is removed.
+#     Joins again when tailscale_login_server in labs/common.yml changed
 #   - reads the tailnet address: every service on a server listens on it
 - name: Add the Tailscale signing key
   ansible.builtin.get_url:
@@ -37,13 +38,26 @@
   check_mode: false
   failed_when: false
 
+- name: Read which server it belongs to
+  ansible.builtin.command: tailscale debug prefs
+  register: tailscale_prefs
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
 - name: Join the tailnet
-  when: (tailscale_status.stdout | default('{}') | from_json).BackendState | default('') != 'Running'
+  vars:
+    login_server: "{{ tailscale_login_server or 'https://controlplane.tailscale.com' }}"
+  when: >-
+    (tailscale_status.stdout | default('{}', true) | from_json).BackendState | default('') != 'Running'
+    or (tailscale_prefs.stdout | default('{}', true) | from_json).ControlURL | default('') != login_server
   block:
     - name: Check the auth key is in the secrets file
       ansible.builtin.assert:
         that: tailscale_auth_key | default('') | length > 0
-        fail_msg: Add tailscale_auth_key to the secrets file (make secrets).
+        fail_msg: >-
+          Add tailscale_auth_key to the secrets file (make secrets). docs/TAILSCALE.md says
+          where to get one, docs/HEADSCALE.md for your own Headscale.
 
     - name: Write the auth key to a file only root can read, in memory
       ansible.builtin.copy:
@@ -55,7 +69,7 @@
     - name: Join with the auth key
       ansible.builtin.command: >-
         tailscale up --auth-key=file:/run/infraflow-tailscale-key
-        --hostname={{ inventory_hostname }}
+        --hostname={{ inventory_hostname }} --login-server={{ login_server }} --force-reauth
       changed_when: true
   always:
     - name: Remove the auth key file

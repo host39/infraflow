@@ -1,0 +1,12 @@
+# A Tailscale client for CI that joins the test's Headscale, without a network
+# device of its own. ci/test.sh runs it.
+name: tailnet-test
+services:
+  client:
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
+    network_mode: host
+    extra_hosts: ["headscale.example.com:127.0.0.1"]
+    entrypoint: [tailscaled, "--tun=userspace-networking", "--state=mem:", "--socket=/tmp/tailscaled.sock", "--port=0"]
+    environment:
+      SSL_CERT_FILE: /root.pem
+    volumes: ["${TAILNET_TEST_CA:-/dev/null}:/root.pem:ro"]

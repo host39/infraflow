@@ -4,8 +4,8 @@
 # What it does, for app = <name>:
 #   1. reads services/applications/<name>/service.yml
 #   2. checks that each secret it lists is in the secrets file
-#   3. creates /srv/infraflow/<name>/ and writes each secret into its
-#      secrets/ folder (0700), one file per secret
+#   3. creates /srv/infraflow/<name>/ and the folders it lists, and writes
+#      each secret into its secrets/ folder (0700), one file per secret
 #   4. renders the files service.yml lists, then compose.yaml
 #   5. runs services/applications/<name>/tasks.yml, when service.yml names it
 #   6. for an application with a subdomain, writes its nginx site
@@ -17,18 +17,20 @@
     app_name: "{{ app }}"
     app_src: "{{ playbook_dir }}/services/applications/{{ app }}"
     app_dir: "{{ infraflow_root }}/{{ app }}"
-    app_def: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml }}"
+    app_def: "{{ lookup('ansible.builtin.template', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml }}"
 
 - name: Set the address of {{ app }}
   ansible.builtin.set_fact:
     app_fqdn: "{{ (app_def.subdomain ~ '.' ~ infraflow_domain) if app_def.subdomain is defined else '' }}"
+    # The generated secrets, then the ones you provide.
+    app_secret_names: "{{ app_def.secrets | default([]) + (app_def.provided | default({})).keys() | list }}"
 
 - name: Check the secrets of {{ app }}
   ansible.builtin.assert:
     that: lookup('ansible.builtin.vars', app ~ '_' ~ item, default='') | length > 0
     fail_msg: "Add {{ app }}_{{ item }} to the secrets file (make secrets)."
     quiet: true
-  loop: "{{ app_def.secrets | default([]) }}"
+  loop: "{{ app_secret_names }}"
 
 - name: Create the folders of {{ app }}
   ansible.builtin.file:
@@ -39,6 +41,17 @@
     - {path: "{{ app_dir }}", mode: "0755"}
     - {path: "{{ app_dir }}/secrets", mode: "0700"}
 
+# Folders the application writes to belong to the user it runs as. A path
+# that starts with / is outside the application's own folder.
+- name: Create the data folders of {{ app }}
+  ansible.builtin.file:
+    path: "{{ item.path if item.path.startswith('/') else app_dir ~ '/' ~ item.path }}"
+    state: directory
+    owner: "{{ (item.owner | string).split(':') | first if item.owner is defined else omit }}"
+    group: "{{ (item.owner | string).split(':') | last if item.owner is defined else omit }}"
+    mode: "{{ item.mode | default(omit) }}"
+  loop: "{{ app_def.folders | default([]) }}"
+
 # Secret files are bind-mounted one by one, so the 0700 folder keeps them
 # from other host users while the container's own user can still read them.
 - name: Write the secrets of {{ app }}
@@ -46,7 +59,7 @@
     dest: "{{ app_dir }}/secrets/{{ item }}"
     content: "{{ lookup('ansible.builtin.vars', app ~ '_' ~ item) }}"
     mode: "0444"
-  loop: "{{ app_def.secrets | default([]) }}"
+  loop: "{{ app_secret_names }}"
   no_log: true
   register: app_secrets
 

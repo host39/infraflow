@@ -1,0 +1,18 @@
+---
+# Headscale: your own coordination server for Tailscale clients.
+# How to use it, and how to move from hosted Tailscale: docs/HEADSCALE.md
+#
+# The one application on the public internet, because machines must reach it
+# before they have a tailnet. So it runs on cloud-1 alone, with no nginx or lego
+# next to it: it gets its own certificate from Let's Encrypt over its only port,
+# 443, and no DNS credentials are kept on a public machine. It keeps its few
+# records in SQLite, as its makers recommend.
+name: Headscale
+about: >-
+  Your own coordination server for Tailscale clients. It introduces your
+  machines to each other; their traffic goes straight between them, encrypted.
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: config.yaml.j2
+    dest: config.yaml

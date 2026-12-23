@@ -26,8 +26,11 @@
   vars:
     missing: |-
       {% for app in applications | dict2items | selectattr('value') | map(attribute='key') %}
-      {%   set service = lookup('ansible.builtin.file', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml %}
+      {%   set service = lookup('ansible.builtin.template', playbook_dir ~ '/services/applications/' ~ app ~ '/service.yml') | from_yaml %}
       {%   for name in service.secrets | default([]) if not lookup('ansible.builtin.vars', app ~ '_' ~ name, default='') %}
       - {{ app }}_{{ name }}
+      {%   endfor %}
+      {%   for name, about in (service.provided | default({})).items() if not lookup('ansible.builtin.vars', app ~ '_' ~ name, default='') %}
+      - {{ app }}_{{ name }}: {{ about }}
       {%   endfor %}
       {% endfor %}

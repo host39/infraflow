@@ -20,6 +20,7 @@ repository; the scripts and the playbook refuse paths inside it.
 | `tailscale_auth_key` | You, in the Tailscale console | A file in `/run` (memory), deleted right after joining |
 | `dns_provider_env` | You, at your DNS provider | `/srv/infraflow/lego/provider.env`, mode 0600, read only by lego |
 | `<app>_<name>` | `make secrets`, 32 random bytes | `/srv/infraflow/<app>/secrets/<name>`, a 0700 folder, mounted into the containers that need it |
+| `<app>_<name>` listed under `provided:` | You: a file such as a VPN configuration; `make secrets` asks for its path and keeps a copy | The same |
 
 Ansible tasks that handle secret values run with `no_log`, so values do not
 appear in its output.

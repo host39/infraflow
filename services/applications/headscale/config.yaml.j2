@@ -1,0 +1,41 @@
+# {{ ansible_managed }}
+server_url: https://{{ headscale_domain }}
+listen_addr: 0.0.0.0:8443
+metrics_listen_addr: 127.0.0.1:9090
+grpc_listen_addr: 127.0.0.1:50443
+unix_socket: /tmp/headscale.sock
+
+# The certificate, from Let's Encrypt over port 443 (TLS-ALPN-01).
+acme_url: {{ headscale_acme_server }}
+acme_email: {{ lego_email }}
+tls_letsencrypt_hostname: {{ headscale_domain }}
+tls_letsencrypt_challenge_type: TLS-ALPN-01
+tls_letsencrypt_cache_dir: /var/lib/headscale/certificates
+
+noise:
+  private_key_path: /var/lib/headscale/noise_private.key
+database:
+  type: sqlite
+  sqlite:
+    path: /var/lib/headscale/db.sqlite
+
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+
+# Relays for machines that cannot reach each other directly. They only see
+# encrypted traffic. These are Tailscale's.
+derp:
+  urls: {{ headscale_relay_maps | to_json }}
+  auto_update_enabled: true
+  update_frequency: 24h
+
+# Machines answer to their short names; every other name is looked up as before.
+dns:
+  magic_dns: true
+  base_domain: {{ headscale_machine_domain }}
+  override_local_dns: false
+
+disable_check_updates: true
+logtail:
+  enabled: false

@@ -55,6 +55,10 @@ order (each file says what it holds):
   to match `inventory.yml`.
 - `main.yml`: the machine names in `hosts:` and `vars_files:`.
 
+The third example machine, `cloud-1`, is a small public server for
+[Headscale](HEADSCALE.md). You do not need it with a Tailscale account: delete
+it from `inventory.yml` and `main.yml`.
+
 ### Choose Your Applications
 
 `applications` in the server's `lab.yml` has one switch per application. Set

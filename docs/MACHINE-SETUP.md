@@ -81,12 +81,12 @@ kinds of traffic in `firewall_allow_out`
 Tailscale's direct-connection port (41641/udp); everything else is dropped
 unless its `lab.yml` opens it:
 
-| Setting | server-1 | laptop-1 |
-| --- | --- | --- |
-| `firewall_tailnet_ports` | 22, 80, 443 over Tailscale | none |
-| `firewall_ssh_from_lan` | `true` until the first deploy is done, then `false` | `false` |
-| `firewall_lan_ports` | none | KDE Connect's 1714-1764 |
-| `firewall_extra_rules` | none | none |
+| Setting | server-1 | cloud-1 | laptop-1 |
+| --- | --- | --- | --- |
+| `firewall_tailnet_ports` | 22, 80, 443 | 22 | none |
+| `firewall_ssh_from_lan` | `true` until the first deploy is done, then `false` | `true`, from the internet ([why](HEADSCALE.md#the-one-public-service)) | `false` |
+| `firewall_lan_ports` | none | 443, Headscale | KDE Connect's 1714-1764 |
+| `firewall_extra_rules` | none | none | none |
 
 `firewall_lan_interfaces` in `labs/common.yml` names the interfaces that face
 the LAN. The template is `services/platform/firewall/nftables.conf.j2`.
@@ -95,11 +95,11 @@ On servers, packets for the tailnet address that arrive from the LAN are
 dropped before Docker sees them, so a container port published on the
 tailnet address (as nginx's are) answers only over Tailscale, even though
 Docker's own rules sit outside this firewall. Publish container ports only on
-`infraflow_listen_address`, never on `0.0.0.0`.
+`infraflow_listen_address`, never on `0.0.0.0`; Headscale is the one exception.
 
 ### Worked Example
 
-server-1 also serves a game server on the tailnet, and only SSH over
+server-1 also serves a game server on the tailnet, and SSH only over
 Tailscale once it has joined:
 
 ```yaml

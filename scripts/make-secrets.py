@@ -8,7 +8,9 @@ repository:
   secrets.sops.yaml   the secrets, encrypted with SOPS to that identity
 
 Missing passwords are generated for the applications switched on in
-labs/<machine>/lab.yml (or named with --applications). The Tailscale auth key and the DNS
+labs/<machine>/lab.yml (or named with --applications). Files an application
+needs from you (provided: in its service.yml) are asked for by path, or read
+from the path in a variable such as JELLYFIN_VPN_CONFIG. The Tailscale auth key and the DNS
 provider credentials are asked for (or read from TAILSCALE_AUTH_KEY and
 DNS_PROVIDER_ENV="NAME=value,NAME2=value2"). Plain text is only ever held in
 memory and passed to sops on stdin; it is never written to disk.
@@ -72,12 +74,14 @@ def switched_on() -> set[str]:
     return on
 
 
-def app_secrets(applications: set[str]) -> list[str]:
-    names = []
+def app_secrets(applications: set[str]) -> tuple[list[str], dict[str, str]]:
+    """The secrets to generate, and the ones to ask for with what they are."""
+    generated, provided = [], {}
     for app in sorted(applications):
         definition = yaml.safe_load((REPO / "services" / "applications" / app / "service.yml").read_text())
-        names += [f"{app}_{item}" for item in definition.get("secrets", [])]
-    return names
+        generated += [f"{app}_{item}" for item in definition.get("secrets", [])]
+        provided |= {f"{app}_{item}": about for item, about in definition.get("provided", {}).items()}
+    return generated, provided
 
 
 def ask(prompt: str, interactive: bool) -> str:
@@ -103,10 +107,19 @@ def main() -> None:
     data = load(path, env)
     added = []
 
-    for name in app_secrets(applications):
+    generated, provided = app_secrets(applications)
+    for name in generated:
         if not data.get(name):
             data[name] = secrets.token_hex(32)
             added.append(name)
+
+    for name, about in provided.items():
+        if not data.get(name):
+            file = os.environ.get(name.upper()) or (
+                input(f"{about}, path (empty to skip): ").strip() if interactive else "")
+            if file:
+                data[name] = Path(file).expanduser().read_text()
+                added.append(name)
 
     if not data.get("tailscale_auth_key"):
         value = os.environ.get("TAILSCALE_AUTH_KEY") or ask(

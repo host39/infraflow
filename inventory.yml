@@ -3,6 +3,11 @@
 # each one is in main.yml; its settings are in labs/<machine>/lab.yml.
 servers:
   hosts:
+    cloud-1:
+      # A small rented server with a public address. Once it is on the tailnet,
+      # its tailnet name, cloud-1, works too.
+      ansible_host: 203.0.113.10
+      ansible_user: admin
     server-1:
       # The first deploy goes over the LAN. Once the server is on the tailnet,
       # change this to its tailnet name, server-1.

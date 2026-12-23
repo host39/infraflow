@@ -84,6 +84,11 @@ ABOUT = {
     ("firewall", "server"): ("Inbound only on the tailnet, plus Tailscale's own port. Packets for the "
                              "tailnet address that arrive from the LAN are dropped. Outbound only web, DNS, NTP and "
                              "Tailscale.", []),
+    ("ssh", "public"): ("Keys only, no root login, allowed users only, post-quantum key exchange, rate limited.",
+                        ["22/tcp, on the tailnet and on the internet"]),
+    ("firewall", "public"): ("Inbound from the internet only SSH and Headscale, plus Tailscale's own port. Outbound "
+                             "only web, DNS, NTP and Tailscale.", []),
+    ("tailscale", "public"): (None, ["41641/udp, direct connections"]),
     ("firewall", "client"): ("Inbound only what the laptop asked for, such as KDE Connect. Outbound only the kinds "
                              "of traffic a laptop needs.", []),
     ("tailscale", "server"): (None, ["41641/udp, direct connections"]),
@@ -97,6 +102,8 @@ ROLE_ABOUT = {
     "worker": "Background jobs for the application.",
     "database": "The application's own database, on a network with no route out.",
     "cache": "The application's cache, on a network with no route out.",
+    "storage": "Where the application's files are stored.",
+    "vpn": "A VPN client. The application shares its network, so its internet traffic leaves through the VPN or not at all.",
 }
 
 
@@ -111,13 +118,14 @@ def role(key: str, spec: dict) -> str:
         return "database"
     if re.search(r"valkey|redis|memcached|keydb", image):
         return "cache"
-    if re.search(r"cron|worker|queue|job", key + " " + command):
+    if key != "app" and re.search(r"cron|worker|queue|job", key + " " + command):
         return "worker"
-    return "app"
+    return key if key in ROLE_ABOUT else "app"
 
 
 def short_image(image: str) -> str:
     name = image.split("@")[0]
+    name = re.sub(r":([0-9a-f]{7})[0-9a-f]{33}$", r":\1", name)  # a tag that is a commit
     repo, _, tag = name.rpartition(":") if ":" in name.split("/")[-1] else (name, "", "")
     return f"{repo.split('/')[-1]}:{tag}" if tag else repo.split("/")[-1]
 
@@ -165,6 +173,8 @@ class Model:
         off = sum("off" in app for app in apps)
         on = len(apps) - off
         return {"domain": self.domain, "machines": self.machines, "outside": list(OUTSIDE),
+                "public": [self.items[app]["name"] + " on " + m["name"] for m in self.machines for app in m["apps"]
+                           if self.items[app].get("public") and "off" not in self.items[app]],
                 "items": self.items, "links": self.links, "traffic": TRAFFIC, "logos": LOGOS,
                 "summary": f"{len(servers)} server{'s' * (len(servers) != 1)}, "
                            f"{len(labs) - len(servers)} client{'s' * (len(labs) - len(servers) != 1)}, "
@@ -187,11 +197,12 @@ class Model:
 
     def host(self, machine: str, kind: str, lab: dict) -> list[str]:
         parts = []
+        role_here = "public" if kind == "server" and lab["settings"].get("firewall_lan_ports") else kind
         for service in lab["platform"]:
             if service not in HOST:
                 continue
             name, icon, about, docs = HOST[service]
-            extra_about, ports = ABOUT.get((service, kind), (None, []))
+            extra_about, ports = ABOUT.get((service, role_here), (None, []))
             if service == "ssh":
                 name = "SSH Server" if kind == "server" else "SSH Client"
             if service == "desktop":
@@ -223,22 +234,20 @@ class Model:
             if key in ("lego", "nginx"):
                 edge.append(self.edge(name, key, definition, compose, host))
             else:
-                apps.append(self.application(name, key, definition, compose, switches.get(key, False), lab["file"]))
+                apps.append(self.application(name, key, definition, compose, switches.get(key, False), lab))
         nginx = f"{name}:nginx"
         if nginx in self.items:
             for app in apps:
-                upstream = self.items[app]["upstream"]
-                if not upstream or "off" in self.items[app]:
-                    continue
-                target = next((c for c in self.items[app]["containers"]
-                               if upstream and self.items[c]["alias"] == upstream.split(":")[0]),
-                              self.items[app]["containers"][0])
-                self.link(nginx, target, "route", f"https://{self.items[app]['fqdn']} to {upstream}")
+                for site in [] if "off" in self.items[app] else self.items[app]["sites"]:
+                    target = next(c for c in self.items[app]["containers"]
+                                  if site["upstream"].split(":")[0] in self.items[c]["aliases"])
+                    self.link(nginx, target, "route", f"https://{site['fqdn']} to {site['upstream']}")
             if f"{name}:lego" in self.items:
                 self.link(f"{name}:lego", nginx, "cert", "Writes the certificate nginx serves")
         if f"{name}:docker" in self.items:
             self.link(f"{name}:docker", "registries", "registry", "Pulls pinned images")
-        self.machines.append({"id": name, "kind": "server", "name": name, "meta": "Server · Debian 13",
+        self.machines.append({"id": name, "kind": "server", "name": name,
+                              "meta": f"{'Public Server' if any('public' in self.items[app] for app in apps) else 'Server'} · Debian 13",
                               "host": host, "edge": edge, "apps": apps,
                               "docs": DOCS + lab["file"]})
 
@@ -262,11 +271,11 @@ class Model:
         self.link(item, "dnsprovider", "dns", "Writes the challenge TXT record")
         return item
 
-    def application(self, machine: str, key: str, definition: dict, compose: dict, on: bool, lab_file: str) -> str:
-        fqdn = f"{definition['subdomain']}.{self.domain}" if "subdomain" in definition else None
-        upstream = definition.get("upstream")
+    def application(self, machine: str, key: str, definition: dict, compose: dict, on: bool, lab: dict) -> str:
+        sites = [{"fqdn": f"{site['subdomain']}.{self.domain}", "upstream": site["upstream"]}
+                 for site in [definition, *definition.get("more_sites", [])] if "subdomain" in site]
         # An application that is off shows how to switch it on, and no traffic.
-        extra = {} if on else {"off": f"applications.{key}: true", "lab": lab_file}
+        extra = {} if on else {"off": f"applications.{key}: true", "lab": lab["file"]}
         containers = []
         specs = compose.get("services") or {}
         for name, spec in specs.items():
@@ -275,21 +284,34 @@ class Model:
             aliases = (networks.get("edge") or {}).get("aliases", []) if isinstance(networks, dict) else []
             image = spec.get("image", "")
             ports = port(kind, image)
-            if upstream and upstream.split(":")[0] in aliases:
-                ports = [f"{upstream.split(':')[1]}/tcp, on the edge network for nginx"]
+            for alias, _, number in (site["upstream"].partition(":") for site in sites):
+                if alias in aliases:
+                    ports = [*ports, f"{number}/tcp, on the edge network for nginx"]
+            # Ports it publishes itself: the listen address (x here) or the internet.
+            for host_port in spec.get("ports") or []:
+                address, _, rest = host_port.partition(":")
+                if address != "x":
+                    extra["public"] = True
+                number = (rest if address == "x" else host_port).split(":")[0]
+                protocol = host_port.partition("/")[2] or "tcp"
+                ports = [*ports, f"{number}/{protocol}, " + (
+                    "on the tailnet address" if address == "x" else "open to the internet")]
             containers.append(self.item(f"{machine}:{key}:{name}", name, kind, ROLE_ABOUT[kind], "Docker", machine,
                                         ports, f"services/applications/{key}/compose.yaml",
                                         image=short_image(image), role=kind,
-                                        alias=aliases[0] if aliases else name))
+                                        aliases=aliases))
         for name, spec in specs.items():
             depends = spec.get("depends_on") or []
             for target in (depends if isinstance(depends, list) else depends.keys()):
                 if on and target in specs:
                     self.link(f"{machine}:{key}:{name}", f"{machine}:{key}:{target}", "internal", "Depends on")
+        public_name = lab["settings"].get(f"{key}_domain")
+        if on and extra.get("public"):
+            self.link(f"{machine}:{key}", "letsencrypt", "cert", "Gets its own certificate over port 443")
         return self.item(f"{machine}:{key}", definition.get("name", key), key if key in LOGOS else "box",
                          definition.get("about", ""), "Docker", machine,
                          docs=f"services/applications/{key}/service.yml",
-                         fqdn=fqdn, upstream=upstream, containers=containers, **extra)
+                         fqdn=sites[0]["fqdn"] if sites else public_name, sites=sites, containers=containers, **extra)
 
     def client(self, name: str, lab: dict, servers: list[str]) -> None:
         host = self.host(name, "client", lab)

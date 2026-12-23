@@ -2,8 +2,8 @@
 """Scans every pinned image for critical vulnerabilities that already have a fix.
 
 Lists them all as Markdown, in the check's summary and in
-.cache/vulnerabilities.md. Fails only for the images everything depends on; for
-the others see docs/UPDATES.md.
+.cache/vulnerabilities.md. Fails only for the images everything depends on or
+the internet reaches; for the others see docs/UPDATES.md.
 """
 
 import concurrent.futures
@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REPORT = ROOT / ".cache/vulnerabilities.md"
-BLOCKING = {"nginx", "goacme/lego", "postgres", "valkey/valkey"}
+BLOCKING = {"nginx", "goacme/lego", "headscale/headscale", "postgres", "valkey/valkey"}
 
 
 def pinned_images() -> list[str]:

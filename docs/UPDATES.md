@@ -32,9 +32,9 @@ mostly in system libraries, and only their makers can fix them. Read the list
 before you switch an application on.
 
 The check fails only for the images everything depends on (nginx, lego,
-PostgreSQL, Valkey). A finding there that has been judged harmless goes in
-`.trivyignore.yaml` with the reason and an expiry date, so it is looked at
-again.
+PostgreSQL, Valkey) and for Headscale, which the internet reaches. A finding
+there that has been judged harmless goes in `.trivyignore.yaml` with the reason
+and an expiry date, so it is looked at again.
 
 From v1.0.0 on, a new vulnerability, or any in an image that a pull request adds
 or updates, also stops the merge until the owner has decided

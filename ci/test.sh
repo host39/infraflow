@@ -2,9 +2,10 @@
 # Throwaway end-to-end test: deploys main.yml's server-1 play onto THIS machine
 # with a test certificate authority and only the applications named as
 # arguments switched on (default: nextcloud), checks TLS and each application
-# through nginx, then switches them off again. It changes
-# the machine (/srv/infraflow, systemd units), so it runs only in CI or when
-# INFRAFLOW_THROWAWAY_HOST=1 says the machine may be thrown away.
+# through nginx, then switches them off again. The application headscale is
+# tested alone, with cloud-1's play. It changes the machine (/srv/infraflow,
+# systemd units), so it runs only in CI or when INFRAFLOW_THROWAWAY_HOST=1 says
+# the machine may be thrown away.
 # Tailscale, SSH hardening and the firewall are left out: they need a real
 # tailnet and a real login. It also runs the deploy in check mode (make plan).
 set -euo pipefail
@@ -22,19 +23,21 @@ export SOPS_AGE_KEY_FILE="$work/age.key"
 domain=lab.example.com
 apps=("$@")
 if [[ ${#apps[@]} -eq 0 ]]; then apps=(nextcloud); fi
+machine=server-1
+if [[ "${apps[*]}" == headscale ]]; then machine=cloud-1; fi
 
 echo "== Start the test certificate authority"
 docker compose -f "$repo/ci/acme-test/compose.yaml" up -d --wait
 
 echo "== Write the test settings and secrets"
-# main.yml's server-1 play, run on this machine: the inventory points
-# server-1 here, and the settings below win over labs/. Tailscale, SSH
+# main.yml's play of $machine, run on this machine: the inventory points
+# that name here, and the settings below win over labs/. Tailscale, SSH
 # hardening and the firewall are skipped; the certificate comes from the
 # test CA.
 cat >"$work/inventory.yml" <<EOF
 servers:
   hosts:
-    server-1:
+    $machine:
       ansible_connection: local
       ansible_python_interpreter: ${TARGET_PYTHON:-/usr/bin/python3}
 EOF
@@ -47,6 +50,7 @@ system_ntp: false
 docker_install: false
 hardening_auto_reboot: false
 hardening_disabled_services: []
+headscale_acme_server: https://pebble:14000/dir
 lego_acme_server: https://pebble:14000/dir
 lego_dns_provider: exec
 lego_networks: [acme-test]
@@ -54,13 +58,32 @@ lego_extra_env:
   EXEC_PATH: /hooks/hook.sh
   LEGO_TLS_SKIP_VERIFY: "true"
   LEGO_DNS_PROPAGATION_WAIT: 2s
+  EXEC_SEQUENCE_INTERVAL: "2"
 lego_extra_volumes:
   - $repo/ci/acme-test/hook.sh:/hooks/hook.sh:ro
 EOF
+if [[ "$machine" == cloud-1 ]]; then
+  # Headscale must reach the test CA and trust it, besides the usual ones.
+  pebble="$(docker compose -f "$repo/ci/acme-test/compose.yaml" ps -q pebble)"
+  docker cp "$pebble:/test/certs/pebble.minica.pem" "$work/pebble.pem"
+  sudo install -d /srv/infraflow/headscale
+  cat /etc/ssl/certs/ca-certificates.crt "$work/pebble.pem" | sudo tee /srv/infraflow/headscale/test-ca.pem >/dev/null
+  sudo tee /srv/infraflow/headscale/compose.override.yaml >/dev/null <<EOF
+services:
+  app:
+    # CI's machine already uses port 443 on another of its addresses.
+    ports: !override ["127.0.0.1:443:8443"]
+    environment: {SSL_CERT_FILE: /test-ca.pem}
+    volumes: ["./test-ca.pem:/test-ca.pem:ro"]
+    networks: [default, acme-test]
+networks:
+  acme-test: {external: true}
+EOF
+fi
 DNS_PROVIDER_ENV="EXEC_POLLING_INTERVAL=2" python3 "$repo/scripts/make-secrets.py" --non-interactive --applications "${apps[@]}"
 
 cd "$repo"
-deploy=(ansible-playbook main.yml -i "$work/inventory.yml" --limit server-1 -e "@$work/settings.yml"
+deploy=(ansible-playbook main.yml -i "$work/inventory.yml" --limit "$machine" -e "@$work/settings.yml"
         --skip-tags "ssh,firewall,tailscale" "${extra[@]}")
 
 echo "== First deploy"
@@ -68,21 +91,23 @@ echo "== First deploy"
 
 echo "== Second deploy changes nothing"
 "${deploy[@]}" | tee "$work/second.log"
-grep -Eq 'server-1 +: ok=[0-9]+ +changed=0 ' "$work/second.log"
+grep -Eq "$machine +: ok=[0-9]+ +changed=0 " "$work/second.log"
 
 echo "== make plan works and finds nothing to change"
 "${deploy[@]}" --check --diff | tee "$work/plan.log"
-grep -Eq 'server-1 +: ok=[0-9]+ +changed=0 ' "$work/plan.log"
+grep -Eq "$machine +: ok=[0-9]+ +changed=0 " "$work/plan.log"
 
-echo "== HTTPS with the test CA's certificate, HTTP redirects"
 curl --noproxy '*' -fsS -k https://127.0.0.1:15000/roots/0 >"$work/root.pem"
 get() { # name path: what nginx answers for https://<name>.<domain><path>
   curl --noproxy '*' -fsSL --cacert "$work/root.pem" --resolve "*:443:127.0.0.1" "https://$1.$domain$2"
 }
-[[ "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve "*:80:127.0.0.1" "http://any.$domain/")" == "301" ]]
-if get unknown / >/dev/null 2>&1; then
-  echo "nginx answered a name the lab does not serve" >&2
-  exit 1
+if [[ "$machine" == server-1 ]]; then
+  echo "== HTTPS with the test CA's certificate, HTTP redirects"
+  [[ "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --resolve "*:80:127.0.0.1" "http://any.$domain/")" == "301" ]]
+  if get unknown / >/dev/null 2>&1; then
+    echo "nginx answered a name the lab does not serve" >&2
+    exit 1
+  fi
 fi
 
 echo "== Every application answers through nginx (check: in its service.yml)"
@@ -101,6 +126,25 @@ if [[ " ${apps[*]} " == *" nextcloud "* ]]; then
   occ=(sudo docker compose --project-directory /srv/infraflow/nextcloud exec -T -u www-data app php occ)
   [[ "$("${occ[@]}" config:system:get dbtype)" == pgsql ]]
   [[ "$("${occ[@]}" config:system:get memcache.locking)" == *Redis* ]]
+fi
+
+if [[ "$machine" == cloud-1 ]]; then
+  echo "== Headscale gets its certificate, and a Tailscale client joins it"
+  address="$(sudo docker inspect -f '{{(index .NetworkSettings.Networks "acme-test").IPAddress}}' headscale-app-1)"
+  docker run --rm --network acme-test --entrypoint /hook.sh -v "$repo/ci/acme-test/hook.sh:/hook.sh:ro" \
+    "$(sed -n 's/^ *image: *\(goacme.*\)/\1/p' services/applications/lego/compose.yaml)" address headscale.example.com "$address"
+  health="$(curl --noproxy '*' -fsS --retry 5 --retry-all-errors --cacert "$work/root.pem" \
+    --resolve "*:443:127.0.0.1" https://headscale.example.com/health)"
+  [[ "$health" == *pass* ]]
+  headscale=(sudo docker compose --project-directory /srv/infraflow/headscale exec -T app /ko-app/headscale)
+  "${headscale[@]}" users create john
+  key="$("${headscale[@]}" preauthkeys create --user 1)"
+  export TAILNET_TEST_CA="$work/root.pem"
+  docker compose -f "$repo/ci/tailnet-test/compose.yaml" up -d
+  docker compose -f "$repo/ci/tailnet-test/compose.yaml" exec -T client tailscale --socket=/tmp/tailscaled.sock \
+    up --auth-key="$key" --hostname=laptop-1 --login-server=https://headscale.example.com --timeout=60s
+  "${headscale[@]}" nodes list | grep laptop-1
+  docker compose -f "$repo/ci/tailnet-test/compose.yaml" down
 fi
 
 echo "== The start script stops everything and starts it again in order"

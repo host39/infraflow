@@ -8,7 +8,8 @@ the same for the example lab.
 
 - **Nothing public**: every service listens on the server's tailnet address,
   and the firewall drops tailnet traffic that arrives from the LAN. Public DNS
-  holds one wildcard record pointing at that private address.
+  holds one wildcard record pointing at that private address. The one exception
+  is [Headscale](HEADSCALE.md), alone on a machine of its own.
 - **Real certificates**: one Let's Encrypt wildcard certificate by DNS-01,
   renewed daily, so service names never show up in certificate logs.
   [lego](https://go-acme.github.io/lego/) is the small open-source program
@@ -35,7 +36,8 @@ main.yml                  START HERE: every machine, every step, in order
 inventory.yml             the machines, servers or clients, and how to reach them
 labs/
   common.yml              settings every machine shares
-  server-1/lab.yml        every setting of server-1
+  cloud-1/lab.yml         every setting of cloud-1, the small public server
+  server-1/lab.yml        every setting of server-1, the home server
   laptop-1/lab.yml        every setting of laptop-1, the KDE laptop
 services/
   platform/               what runs on the host; one task file each
@@ -84,6 +86,9 @@ means no containers, no site and no secrets.
 
 The address is the name in front of `.lab.example.com`.
 
+[Headscale](HEADSCALE.md) runs on cloud-1, with its switch in
+[`labs/cloud-1/lab.yml`](../labs/cloud-1/lab.yml).
+
 ## Guides
 
 | Guide | Covers |
@@ -91,6 +96,7 @@ The address is the name in front of `.lab.example.com`.
 | [Getting Started](GETTING-STARTED.md) | First deploy, step by step |
 | [DNS Providers](DNS-PROVIDERS.md) | Cloudflare, 1984 Hosting FreeDNS, FreeDNS at afraid.org, challenge delegation |
 | [Tailscale](TAILSCALE.md) | Tailnet policy, auth keys, clients |
+| [Headscale](HEADSCALE.md) | Your own coordination server on cloud-1, and moving to it |
 | [Secrets](SECRETS.md) | Where secrets live and how they reach the server |
 | [Security Hardening](SECURITY-HARDENING.md) | Firewall both ways, SSH, updates, kernel, audit log, containers, laptop |
 | [Machine Setup](MACHINE-SETUP.md) | System basics, SSH, firewall, KDE desktop and apps |

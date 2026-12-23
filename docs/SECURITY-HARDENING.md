@@ -1,7 +1,9 @@
 # Security Hardening
 
-Both example machines start locked down: the server takes nothing from the
-internet and little from the LAN, and the laptop takes nothing at all. Each
+The example machines start locked down: server-1 takes nothing from the
+internet and little from the LAN, and the laptop takes nothing at all. cloud-1
+is set up like server-1, except that the internet reaches two ports: 443 for
+[Headscale](HEADSCALE.md), and SSH. Each
 measure below is a setting in `labs/common.yml` or the machine's `lab.yml`,
 with the step in `main.yml` that applies it and how to loosen it.
 
