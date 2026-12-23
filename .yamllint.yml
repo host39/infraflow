@@ -3,7 +3,7 @@ ignore: |
   .cache/
 rules:
   line-length:
-    max: 140
+    max: 160
   truthy:
     check-keys: false
   comments:

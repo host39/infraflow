@@ -10,8 +10,8 @@
 #   5. runs services/applications/<name>/tasks.yml, when service.yml names it
 #   6. for an application with a subdomain, writes its nginx site
 #      (/srv/infraflow/nginx/conf.d/<name>.conf); nginx reloads at the end
-#   7. starts it with Docker Compose and waits until every container is
-#      healthy (unless service.yml says start: false)
+#   7. downloads its images, starts it with Docker Compose and waits until
+#      every container is healthy (unless service.yml says start: false)
 - name: Read service.yml of {{ app }}
   ansible.builtin.set_fact:
     app_name: "{{ app }}"
@@ -76,6 +76,20 @@
     mode: "0644"
   when: app_def.subdomain is defined
   notify: Reload nginx
+
+# Registries refuse a download now and then, so try again before giving up.
+- name: Download the images of {{ app }}
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_dir }}"
+    policy: missing
+  register: app_images
+  changed_when: false # the next step reports what it changes
+  until: app_images is not failed
+  retries: 4
+  delay: 15
+  when:
+    - app_def.start | default(true)
+    - not ansible_check_mode
 
 - name: Start the application and wait until it is healthy, {{ app }}
   community.docker.docker_compose_v2:

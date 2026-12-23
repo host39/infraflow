@@ -7,7 +7,8 @@ repository:
   age.key             the age identity that opens the secrets (mode 0600)
   secrets.sops.yaml   the secrets, encrypted with SOPS to that identity
 
-Missing service passwords are generated. The Tailscale auth key and the DNS
+Missing passwords are generated for the applications switched on in
+labs/<machine>/lab.yml (or named with --applications). The Tailscale auth key and the DNS
 provider credentials are asked for (or read from TAILSCALE_AUTH_KEY and
 DNS_PROVIDER_ENV="NAME=value,NAME2=value2"). Plain text is only ever held in
 memory and passed to sops on stdin; it is never written to disk.
@@ -62,12 +63,20 @@ def save(path: Path, data: dict, age_recipient: str, env: dict) -> None:
     tmp.replace(path)
 
 
-def app_secrets() -> list[str]:
+def switched_on() -> set[str]:
+    """The applications that are true in any machine's lab.yml."""
+    on = set()
+    for lab in (REPO / "labs").glob("*/lab.yml"):
+        applications = (yaml.safe_load(lab.read_text()) or {}).get("applications") or {}
+        on |= {name for name, value in applications.items() if value}
+    return on
+
+
+def app_secrets(applications: set[str]) -> list[str]:
     names = []
-    for definition in sorted((REPO / "services" / "applications").glob("*/service.yml")):
-        service = definition.parent.name
-        for item in yaml.safe_load(definition.read_text()).get("secrets", []):
-            names.append(f"{service}_{item}")
+    for app in sorted(applications):
+        definition = yaml.safe_load((REPO / "services" / "applications" / app / "service.yml").read_text())
+        names += [f"{app}_{item}" for item in definition.get("secrets", [])]
     return names
 
 
@@ -80,7 +89,10 @@ def ask(prompt: str, interactive: bool) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--non-interactive", action="store_true", help="never prompt; use the environment only")
+    parser.add_argument("--applications", nargs="*", metavar="NAME",
+                        help="only these applications, instead of the ones switched on in labs/")
     args = parser.parse_args()
+    applications = switched_on() if args.applications is None else set(args.applications)
     interactive = not args.non_interactive and sys.stdin.isatty()
 
     base = home()
@@ -91,7 +103,7 @@ def main() -> None:
     data = load(path, env)
     added = []
 
-    for name in app_secrets():
+    for name in app_secrets(applications):
         if not data.get(name):
             data[name] = secrets.token_hex(32)
             added.append(name)

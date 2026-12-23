@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 
 yamllint -s .
 ansible-lint --offline -q
+python3 ci/applications.py lint
 shellcheck ci/*.sh ci/acme-test/*.sh
 zizmor --offline --min-severity low .github/workflows
 

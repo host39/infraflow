@@ -1,0 +1,26 @@
+---
+# Immich: photos and videos from your phone, with search by face and content.
+# How a service folder works: docs/ADDING-SERVICES.md
+# The first account you create on the site is the administrator. Photos are
+# in /srv/infraflow/immich/library.
+name: Immich
+about: Photo and video backup from your phone, with search by face and content.
+subdomain: photos
+upstream: immich:2283
+secrets:
+  - db_password
+  - valkey_password
+files:
+  - src: valkey.conf.j2
+    dest: secrets/valkey.conf
+    mode: "0444"
+proxy:
+  max_body_size: 50G
+  read_timeout: 600s
+  extra:
+    - proxy_request_buffering off;
+# What the end-to-end test asks for through nginx, and what must be in the answer.
+check:
+  path: /api/server/ping
+  expect: pong
+wait_timeout: 600

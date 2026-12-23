@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Arguments: start or stop
+#   start  stops what Docker started by itself, then starts the applications
+#          one after another, nginx first; one that fails is reported and
+#          the rest still start
+#   stop   stops all of them, each in its own order (databases last)
+set -uo pipefail
+cd {{ infraflow_root }} || exit 1
+
+# Every application with a compose file. lego runs from its own timer.
+applications() {
+  echo nginx
+  for file in */compose.yaml; do
+    case "${file%/*}" in nginx | lego | '*') ;; *) echo "${file%/*}" ;; esac
+  done
+}
+
+stop() {
+  for app in $(applications); do
+    [ -f "$app/compose.yaml" ] && docker compose --project-directory "$app" stop --timeout 60 &
+  done
+  wait
+}
+
+start() {
+  stop
+  local status=0
+  for app in $(applications); do
+    [ -f "$app/compose.yaml" ] || continue
+    echo "Starting $app"
+    if ! docker compose --project-directory "$app" up --detach --no-recreate --wait --wait-timeout 600; then
+      echo "$app is not healthy" >&2
+      status=1
+    fi
+  done
+  return "$status"
+}
+
+case "${1:-}" in
+  start) start ;;
+  stop) stop ;;
+  *) echo "Usage: $0 start | stop" >&2; exit 2 ;;
+esac

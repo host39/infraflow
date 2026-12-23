@@ -25,7 +25,8 @@
 
 Infraflow builds a private, security-first homelab from a few text files: one
 command on your laptop turns an empty Debian server into a lab with a single
-nginx entry point, a real wildcard certificate and Nextcloud, reachable only
+nginx entry point, a real wildcard certificate and the
+[applications you switch on](docs/ARCHITECTURE.md#applications), reachable only
 over your Tailscale tailnet.
 
 The name says how it works: infrastructure flows one way, from the files in

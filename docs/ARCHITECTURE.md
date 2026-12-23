@@ -39,10 +39,12 @@ labs/
   laptop-1/lab.yml        every setting of laptop-1, the KDE laptop
 services/
   platform/               what runs on the host; one task file each
-    secrets/ system/ hardening/ ssh/ firewall/ tailscale/ docker/ desktop/
+    secrets/ system/ hardening/ ssh/ firewall/ tailscale/ docker/ startup/ desktop/
   applications/           what runs in Docker
     deploy.yml            how every application is deployed
-    lego/ nginx/ nextcloud/   service.yml, compose.yaml, own steps
+    check.yml off.yml     checks before a deploy; what happens to one that is off
+    lego/ nginx/          the certificate and the entry point, always on
+    <name>/               one folder per application: service.yml, compose.yaml
 docs/                     guides, the diagram, logos, the brand icon
 ci/                       checks, the deploy test, the diagram generator
 ```
@@ -63,10 +65,24 @@ runs in Docker containers, as the Host and Docker areas in the diagram show.
 | Host | Common tools, automatic security updates, SSH with keys only, nftables firewall | Part of the operating system |
 | Host | Tailscale | Gives the server its tailnet address before any container starts |
 | Host | Docker Engine | Runs the containers |
+| Host | A systemd service | Starts the applications one after another at boot, so a small server is not overloaded, and stops them cleanly at shutdown |
 | Host | A systemd timer | Starts the lego container once a day to renew the certificate |
 | Container | nginx | The single entry point, on the tailnet address |
 | Container | lego | Runs for a few seconds when started, then exits |
-| Container | Nextcloud (app and cron), PostgreSQL, Valkey | The application and what it needs |
+| Container | The applications, each with its own database and cache | Each is separate from the others and has a switch in `lab.yml` |
+
+## Applications
+
+Each has a switch under `applications` in
+[`labs/server-1/lab.yml`](../labs/server-1/lab.yml). `true` is on; `false`
+means no containers, no site and no secrets.
+
+| Application | Address | What it is |
+| --- | --- | --- |
+| [Nextcloud](../services/applications/nextcloud) | `cloud` | Files, calendars and contacts |
+| [Immich](../services/applications/immich) | `photos` | Photo and video backup with search |
+
+The address is the name in front of `.lab.example.com`.
 
 ## Guides
 

@@ -25,10 +25,20 @@ its own (unattended-upgrades).
 
 ## Vulnerability Scan
 
-`make images` runs Trivy on every pinned image. A critical finding with a
-fix fails CI; high findings are listed for review. A finding that cannot be
-fixed yet and has been judged harmless goes in `.trivyignore.yaml` with the
-reason and an expiry date, so it is looked at again.
+`make images` runs Trivy on every pinned image, and so does each pull request.
+It lists the critical vulnerabilities that already have a fix, in the check's
+summary and in `.cache/vulnerabilities.md`. Many popular images ship with some,
+mostly in system libraries, and only their makers can fix them. Read the list
+before you switch an application on.
+
+The check fails only for the images everything depends on (nginx, lego,
+PostgreSQL, Valkey). A finding there that has been judged harmless goes in
+`.trivyignore.yaml` with the reason and an expiry date, so it is looked at
+again.
+
+From v1.0.0 on, a new vulnerability, or any in an image that a pull request adds
+or updates, also stops the merge until the owner has decided
+([the rule](../.claude/rules/merging.md)).
 
 ## Tools Outside Dependabot
 

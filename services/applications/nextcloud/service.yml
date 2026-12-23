@@ -22,5 +22,9 @@ proxy:
   extra:
     - proxy_buffering off;
     - proxy_request_buffering off;
+# What the end-to-end test asks for through nginx, and what must be in the answer.
+check:
+  path: /status.php
+  expect: '"installed":true'
 # The first start installs Nextcloud, which takes a few minutes.
 wait_timeout: 900

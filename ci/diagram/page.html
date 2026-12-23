@@ -66,6 +66,7 @@ header.top p { margin: 2px 0 0; color: var(--muted); }
   background: transparent; }
 .machine.client > .node.head { border-bottom: 0; border-radius: 14px; }
 .lbl b, .lbl small { display: block; }
+.app.off .lbl b { display: inline; }
 .lbl small { color: var(--muted); }
 .head b { font-size: 16px; }
 .head small, .card small, .chip small { color: var(--muted); display: block; }
@@ -90,6 +91,13 @@ header.top p { margin: 2px 0 0; color: var(--muted); }
   border-radius: 10px; overflow: hidden; }
 .app > .node { border: 0; border-radius: 0; width: 100%; display: flex; gap: 10px; align-items: center;
   text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); }
+.app.off { background: transparent; border-style: dashed; }
+.app.off > .node { background: transparent; border-bottom: 0; align-items: start; }
+.app.off b, .app.off svg { opacity: .6; }
+.app.off code { display: block; font: 11.5px var(--mono); margin-top: 3px; overflow-wrap: anywhere; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--out-line); border-radius: 999px;
+  background: var(--out-bg); color: var(--out-ink); font-size: 11px; font-weight: 700; }
+.off-note { margin: -4px 0 8px; color: var(--muted); font-size: 12.5px; }
 .container { border: 0; border-radius: 0; width: 100%; display: grid; grid-template-columns: 12px 1fr;
   gap: 2px 8px; text-align: left; padding: 6px 11px; background: transparent; }
 .container + .container { border-top: 1px dashed var(--line); }
@@ -229,6 +237,23 @@ function containerIcon(c) {
   return /postgres/.test(c.image || "") ? icon("postgresql", 14) : null;
 }
 
+function drawApp(id) {
+  const it = items[id];
+  if (it.off) {
+    return el("div", { class: "app off" }, node(id, "", icon(it.icon, 22, it.name),
+      el("span", { class: "lbl" }, el("b", { text: it.name }), el("span", { class: "badge", text: "OFF" }),
+        el("small", { text: "To use it, set" }), el("code", { text: it.off }))));
+  }
+  const card = el("div", { class: "app" });
+  card.append(node(id, "", icon(it.icon, 22, it.name), label(it.name, it.fqdn)));
+  for (const cid of it.containers) {
+    const c = items[cid];
+    card.append(node(cid, "container", el("i", { class: "dot " + c.role, title: c.role }),
+      el("span", {}, c.name, " ", containerIcon(c)), el("code", { text: c.image })));
+  }
+  return card;
+}
+
 function drawServer(m) {
   const box = el("article", { class: "machine server", "aria-label": "Server " + m.name });
   box.append(node(m.id + ":machine", "head", icon("server", 22), label(m.name, m.meta)));
@@ -251,20 +276,13 @@ function drawServer(m) {
       }
       docker.append(row);
     }
-    docker.append(el("h4", { text: `Applications · ${m.apps.length}` }));
-    const apps = el("div", { class: "apps" });
-    for (const id of m.apps) {
-      const it = items[id];
-      const card = el("div", { class: "app" });
-      card.append(node(id, "", icon(it.icon, 22, it.name), label(it.name, it.fqdn)));
-      for (const cid of it.containers) {
-        const c = items[cid];
-        card.append(node(cid, "container", el("i", { class: "dot " + c.role, title: c.role }),
-          el("span", {}, c.name, " ", containerIcon(c)), el("code", { text: c.image })));
-      }
-      apps.append(card);
+    const on = m.apps.filter(id => !items[id].off), off = m.apps.filter(id => items[id].off);
+    if (on.length) docker.append(el("h4", { text: `Applications · ${on.length}` }), el("div", { class: "apps" }, ...on.map(drawApp)));
+    if (off.length) {
+      docker.append(el("h4", { text: `Included but Off · ${off.length}` }),
+        el("p", { class: "off-note", text: `Not running. To use one, switch it on in ${items[off[0]].lab} and deploy.` }),
+        el("div", { class: "apps" }, ...off.map(drawApp)));
     }
-    docker.append(apps);
     box.append(docker);
   }
   return box;
@@ -345,6 +363,8 @@ function draw() {
   const base = board.getBoundingClientRect();
   svg.querySelectorAll("path.wire").forEach(p => p.remove());
   if (getComputedStyle(svg).display === "none") return;
+  // A few routes are always drawn; with many, only those of the item in focus.
+  const always = MODEL.links.filter(l => l.type === "route").length > 6 ? ["tailnet"] : ["tailnet", "route"];
   MODEL.links.forEach((l, i) => {
     const a = nodes.get(l.from)?.[0], b = nodes.get(l.to)?.[0];
     if (!a || !b) return;
@@ -355,7 +375,7 @@ function draw() {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", d);
     path.setAttribute("class", "wire" + (["internal", "route"].includes(l.type) ? "" : " dashed") +
-      (["tailnet", "route"].includes(l.type) ? " base" : "") + (enabled(l.type) ? "" : " hidden"));
+      (always.includes(l.type) ? " base" : "") + (enabled(l.type) ? "" : " hidden"));
     path.style.stroke = `var(--t-${l.type})`;
     path.setAttribute("marker-end", `url(#arrow-${l.type})`);
     path.dataset.index = i;
@@ -402,6 +422,7 @@ function show(id) {
   const where = [it.where, it.machine ? "on " + machineName(it.machine) : null].filter(Boolean).join(" ");
   panel.append(el("p", { class: "where", text: where }));
   if (it.about) panel.append(el("p", { text: it.about }));
+  if (it.off) panel.append(el("h3", { text: `Off. To Use It, Set in ${it.lab}` }), el("code", { text: it.off }));
   const facts = [];
   if (it.fqdn) facts.push(["Address", it.fqdn]);
   if (it.image) facts.push(["Image", it.image]);

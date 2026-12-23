@@ -9,7 +9,7 @@ labs folder, never in this public repository.
 
 | Thing | Notes |
 | --- | --- |
-| A server | Debian 13 (trixie), 2 CPU cores and 4 GB RAM or more, reachable over SSH from the laptop for the first run |
+| A server | Debian 13 (trixie), 4 CPU cores and 8 GB RAM for the applications that are on by default ([less is enough](#choose-your-applications) with fewer), reachable over SSH from the laptop for the first run |
 | A laptop | Linux or macOS with Python 3.13+, git and make. It is the deployer: it holds the secrets and runs Ansible |
 | A Tailscale account | The free plan is enough ([tailscale](TAILSCALE.md)) |
 | A domain | Any domain whose DNS you can edit, with a provider lego supports for automatic renewal ([DNS providers](DNS-PROVIDERS.md)) |
@@ -55,6 +55,13 @@ order (each file says what it holds):
   to match `inventory.yml`.
 - `main.yml`: the machine names in `hosts:` and `vars_files:`.
 
+### Choose Your Applications
+
+`applications` in the server's `lab.yml` has one switch per application. Set
+the ones you do not want to `false` before the first deploy: they get no
+secrets, no site and no containers. You can switch any of them later; its data
+stays when you turn it off.
+
 ## 4. Create the Secrets
 
 1. In the Tailscale admin console, create an auth key: one-off,
@@ -89,7 +96,7 @@ make deploy LAB=server-1
 Exactly what happens is [`main.yml`](../main.yml), read top to bottom: for
 `server-1` it loads the secrets, then sets up the system, SSH, the firewall,
 Tailscale and Docker, gets the wildcard certificate with lego, starts nginx
-and Nextcloud, and prints the public DNS record the lab needs. Each step
+and then each application, one after another, and prints the public DNS record the lab needs. Each step
 names the file that does it, and each file starts with a list of what it does.
 
 It asks for the sudo password first (`ASK_SUDO=0` skips the question where
@@ -97,7 +104,8 @@ sudo needs none). `make deploy` without `LAB` also sets up `laptop-1`, the
 deployer itself, when it runs Debian 13 ([machine setup](MACHINE-SETUP.md)).
 `TAGS=firewall` runs one step only.
 
-The first run takes about 10 minutes, mostly the Nextcloud install. Running
+The first run takes about 10 minutes, mostly image downloads and first
+installs. Running
 it again changes only what drifted, and `make plan` shows that drift first.
 
 ## 6. Add the Lab's DNS Record

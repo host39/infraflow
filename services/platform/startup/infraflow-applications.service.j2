@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Start the Infraflow applications one after another
+Wants=docker.service network-online.target
+After=docker.service network-online.target tailscaled.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=true
+ExecStart={{ infraflow_root }}/applications.sh start
+ExecStop={{ infraflow_root }}/applications.sh stop
+TimeoutStartSec=infinity
+TimeoutStopSec=5min
+
+[Install]
+WantedBy=multi-user.target
