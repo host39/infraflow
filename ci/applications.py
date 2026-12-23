@@ -33,13 +33,15 @@ def switches(on: list[str]) -> None:
 
 def checks(names: list[str]) -> None:
     for name in names:
-        check = FOLDERS[name].get("check")
-        if check:
-            print(name, FOLDERS[name]["subdomain"], check["path"], check["expect"], sep="\t")
+        for site in [FOLDERS[name], *FOLDERS[name].get("more_sites", [])]:
+            if check := site.get("check"):
+                print(name, site["subdomain"], check["path"], check["expect"], sep="\t")
 
 
 def lint() -> None:
-    problems = []
+    # The name is also the start of its secrets' and settings' names.
+    problems = [f"services/applications/{name}: use only small letters and digits"
+                for name in FOLDERS if not re.fullmatch(r"[a-z][a-z0-9]*", name)]
     switched, stepped = {}, {}
     for play in yaml.safe_load((REPO / "main.yml").read_text()):
         settings = {}
@@ -51,8 +53,7 @@ def lint() -> None:
         stepped[play["hosts"]] = {task["vars"]["app"] for task in steps} - ENTRY
         problems += [f"main.yml: the step of {task['vars']['app']} needs `when: applications.{task['vars']['app']}`"
                      for task in steps if task["vars"]["app"] not in ENTRY
-                     and task.get("when") not in (f"applications.{task['vars']['app']}",
-                                                  f"applications['{task['vars']['app']}']")]
+                     and task.get("when") != f"applications.{task['vars']['app']}"]
     for host in switched:
         problems += [f"{host}: {name} has a step or a switch, but not both"
                      for name in sorted(switched[host] ^ stepped[host])]

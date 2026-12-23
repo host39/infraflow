@@ -13,6 +13,9 @@ infraflow_root: /srv/infraflow
 # trust forwarded headers only from this range.
 infraflow_edge_network: infraflow-edge
 infraflow_edge_subnet: 172.30.39.0/24
+# The user and group (numbers) of applications that need no user of their own.
+# No account on the machine has it, so their files belong to nobody else.
+infraflow_app_user: "10001:10001"
 
 # System (services/platform/system/tasks.yml)
 system_timezone: Etc/UTC
@@ -69,6 +72,11 @@ ssh_kex_algorithms: [mlkem768x25519-sha256, sntrup761x25519-sha512]
 # the internet. Packets arriving there for a tailnet address are dropped, so
 # published ports answer only over Tailscale.
 firewall_lan_interfaces: ["en*", "eth*", "wl*"]
+
+# Tailscale (services/platform/tailscale/): the server that introduces your
+# machines to each other. "" is Tailscale's own; your Headscale is
+# https://headscale.example.com (docs/HEADSCALE.md).
+tailscale_login_server: ""
 
 # Certificates (the lego application): the CA's contact address, your DNS
 # provider's lego code (docs/DNS-PROVIDERS.md), the CA, and the public

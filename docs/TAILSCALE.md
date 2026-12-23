@@ -1,6 +1,7 @@
 # Tailscale
 
-Hosted Tailscale is the lab's private network. Servers listen only on their
+Hosted Tailscale is the lab's private network. You can run the server behind it
+yourself instead ([Headscale](HEADSCALE.md)). Servers listen only on their
 tailnet address, and the firewall drops anything for that address that
 arrives from the LAN.
 

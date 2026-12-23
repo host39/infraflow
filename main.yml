@@ -11,6 +11,90 @@
 # Run it:                                            make deploy LAB=server-1
 # Run one step only:                                 make deploy LAB=server-1 TAGS=firewall
 
+- name: Public server (cloud-1)
+  hosts: cloud-1
+  become: true
+  vars_files:
+    - labs/common.yml        # settings every machine shares
+    - labs/cloud-1/lab.yml   # every setting of this machine
+  tasks:
+    # 1. On the deployer: check that the secrets file lives outside this
+    #    repository, then decrypt it into memory. Nothing is written.
+    - name: Secrets
+      ansible.builtin.import_tasks: services/platform/secrets/tasks.yml
+      tags: [always]
+
+    # 2. Before anything changes: check that every application switched on in
+    #    lab.yml has its secrets. TAGS=<step> skips this check.
+    - name: Check the applications
+      ansible.builtin.import_tasks: services/applications/check.yml
+      tags: [check]
+
+    # 3. Operating system: hostname, time zone, language, clock sync, CPU
+    #    microcode, base packages and shell tools, automatic security updates.
+    - name: System
+      ansible.builtin.import_tasks: services/platform/system/tasks.yml
+      tags: [system]
+
+    # 4. Hardening: security updates only, reboot at 05:00 when needed, kernel
+    #    settings, AppArmor, the audit log, unused services masked, Lynis.
+    - name: Hardening
+      ansible.builtin.import_tasks: services/platform/hardening/tasks.yml
+      tags: [hardening]
+
+    # 5. SSH server: keys only, no root login, only the listed users, no
+    #    forwarding, post-quantum key exchange, penalties for failed logins.
+    #    Checks first that you cannot lock yourself out.
+    - name: SSH server
+      ansible.builtin.import_tasks: services/platform/ssh/server.yml
+      tags: [ssh]
+
+    # 6. Firewall (nftables): inbound only SSH, and HTTPS for Headscale.
+    #    Outbound only web, DNS, NTP and Tailscale; anything to the tailnet.
+    - name: Firewall
+      ansible.builtin.import_tasks: services/platform/firewall/tasks.yml
+      tags: [firewall]
+
+    # 7. Docker: install Docker Engine and Compose from Docker's repository,
+    #    no new privileges in containers, create /srv/infraflow.
+    - name: Docker
+      ansible.builtin.import_tasks: services/platform/docker/tasks.yml
+      tags: [docker]
+
+    # 8. Start order: after a reboot, start the applications one after another
+    #    instead of all at once, and stop them cleanly at shutdown.
+    - name: Start order
+      ansible.builtin.import_tasks: services/platform/startup/tasks.yml
+      tags: [startup]
+
+    # 9. Applications switched off in lab.yml: stop them and remove their
+    #    site and secrets. Their data stays.
+    - name: Applications that are off
+      ansible.builtin.import_tasks: services/applications/off.yml
+      tags: ["off"]
+
+    # 10. Headscale: your own coordination server for the tailnet, at
+    #     https://headscale.example.com, open to the internet on port 443. The
+    #     machines below join it when labs/common.yml says so (docs/HEADSCALE.md).
+    - name: Application headscale
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: headscale}
+      when: applications.headscale
+      tags: [headscale]
+
+    # 11. Tailscale: join the tailnet. Last here, because it may be the tailnet
+    #     of the Headscale that has just started.
+    - name: Tailscale
+      ansible.builtin.import_tasks: services/platform/tailscale/tasks.yml
+      tags: [tailscale]
+
+    # Last. Print the public DNS record Headscale needs.
+    - name: Show the public DNS record
+      ansible.builtin.debug:
+        msg: "Public DNS for Headscale: {{ headscale_domain }} A {{ ansible_host | default('<public address>') }}"
+      when: applications.headscale
+      tags: [always]
+
 - name: Home server (server-1)
   hosts: server-1
   become: true

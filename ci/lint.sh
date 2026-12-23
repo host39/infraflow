@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 yamllint -s .
 ansible-lint --offline -q
 python3 ci/applications.py lint
-shellcheck ci/*.sh ci/acme-test/*.sh
+shellcheck ci/*.sh ci/*-test/*.sh
 zizmor --offline --min-severity low .github/workflows
 
 # The compose templates must stay valid Compose once rendered. Placeholders
@@ -14,7 +14,7 @@ zizmor --offline --min-severity low .github/workflows
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 touch "$tmp/provider.env"
-for file in services/applications/*/compose.yaml ci/acme-test/compose.yaml; do
+for file in services/applications/*/compose.yaml ci/*-test/compose.yaml; do
   python3 - "$file" >"$tmp/compose.yaml" <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()

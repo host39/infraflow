@@ -58,14 +58,15 @@ The [interactive diagram](https://host39.github.io/infraflow/) (or
 [Getting Started](docs/GETTING-STARTED.md) goes from an empty server to
 Nextcloud.
 
-Every service listens only on the server's tailnet address. The host runs
+Every service listens only on the server's tailnet address, except optional
+[Headscale](docs/HEADSCALE.md) on a small public server of its own. The host runs
 the operating system, SSH, the firewall, Tailscale and Docker; nginx, lego
 and the applications run in containers ([Architecture](docs/ARCHITECTURE.md)).
 
 ## For Developers
 
 - See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for features, layout and what runs where.
-- See [MACHINE-SETUP.md](docs/MACHINE-SETUP.md), [SECRETS.md](docs/SECRETS.md), [TAILSCALE.md](docs/TAILSCALE.md), [DNS-PROVIDERS.md](docs/DNS-PROVIDERS.md) and [UPDATES.md](docs/UPDATES.md) for each part.
+- See [MACHINE-SETUP.md](docs/MACHINE-SETUP.md), [SECRETS.md](docs/SECRETS.md), [TAILSCALE.md](docs/TAILSCALE.md), [HEADSCALE.md](docs/HEADSCALE.md), [DNS-PROVIDERS.md](docs/DNS-PROVIDERS.md) and [UPDATES.md](docs/UPDATES.md) for each part.
 - See [SECURITY-HARDENING.md](docs/SECURITY-HARDENING.md) for what is locked down and how to loosen each part.
 - See [DEV.md](docs/DEV.md) for checks and the diagram, [LEAK-PREVENTION.md](docs/LEAK-PREVENTION.md) before publishing anything.
 - See [CLAUDE.md](CLAUDE.md) for AI assistants.
