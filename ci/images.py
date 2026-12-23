@@ -30,7 +30,9 @@ def pinned_images() -> list[str]:
 def scan(image: str) -> list[dict]:
     """The critical findings of an image, one per vulnerability."""
     command = ["trivy", "image", "--quiet", "--ignore-unfixed", "--scanners", "vuln", "--severity", "CRITICAL",
-               "--ignorefile", ".trivyignore.yaml", "--timeout", "15m", "--format", "json", image]
+               "--ignorefile", ".trivyignore.yaml", "--timeout", "15m",
+               "--cache-backend", "memory",  # the one on disk serves a single scan at a time
+               "--format", "json", image]
     for _ in range(3):  # registries refuse a download now and then
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         if result.returncode == 0:
