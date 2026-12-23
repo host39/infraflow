@@ -1,0 +1,5 @@
+---
+# Watchtower: updates containers by itself. Read README.md before you switch it on.
+# How a service folder works: docs/ADDING-SERVICES.md
+name: Watchtower
+about: Updates containers by itself, once a day. It holds the Docker socket, and finds nothing to do while images are pinned.

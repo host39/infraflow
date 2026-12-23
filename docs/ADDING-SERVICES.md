@@ -67,7 +67,8 @@ start: false               # optional: never started by the deploy (lego)
   it in `firewall_tailnet_ports`.
 - Drop every capability (`cap_drop: [ALL]`) and add back only what the
   entrypoint needs; use `read_only: true` with `tmpfs` where the image allows
-  it; never mount the Docker socket.
+  it; never mount the Docker socket (Watchtower, off by default, is the one
+  exception, and its README says what that costs).
 - Run as `infraflow_app_user` where the image allows any user, and list the
   folders it writes to under `folders`.
 - Keep data in folders next to the compose file (`./data`), so later backup

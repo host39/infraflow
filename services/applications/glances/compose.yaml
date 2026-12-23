@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+name: glances
+
+services:
+  app:
+    image: nicolargo/glances:5.0.0.1@sha256:e3fb9e2f826abcb40c7633ca3b217e800e88b78b37d23afa0bdb4e907515984f
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    command: [sh, -c, "exec /venv/bin/python3 -m glances --webserver --disable-plugin containers"]
+    # The server's own processes instead of only the container's.
+    pid: host
+    environment:
+      HOME: /tmp
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    networks:
+      edge:
+        aliases: [glances]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:61208/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"

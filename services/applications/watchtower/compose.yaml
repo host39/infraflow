@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+name: watchtower
+
+services:
+  app:
+    image: nickfedor/watchtower:1.25.0@sha256:319ead263bd498962c50c15fa7ba829cbbda002ca59a059847e72b3668c7f907
+    restart: unless-stopped
+    environment:
+      # Only containers with the label com.centurylinklabs.watchtower.enable=true,
+      # and only images that have been out for a week.
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_COOLDOWN_DELAY: 7d
+      WATCHTOWER_CLEANUP: "true"
+      WATCHTOWER_SCHEDULE: "0 0 4 * * *"
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      # Whoever holds this socket is root on the server (README.md).
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    healthcheck:
+      test: ["CMD", "/watchtower", "--health-check"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s

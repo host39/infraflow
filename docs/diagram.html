@@ -812,6 +812,43 @@ const MODEL = {
    "role": "database",
    "where": "Docker"
   },
+  "server-1:glances": {
+   "about": "What the server is doing right now, with its processor, memory, network and processes.",
+   "containers": [
+    "server-1:glances:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/glances/service.yml",
+   "fqdn": "glances.lab.example.com",
+   "icon": "box",
+   "lab": "labs/server-1/lab.yml",
+   "machine": "server-1",
+   "name": "Glances",
+   "off": "applications.glances: true",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "glances.lab.example.com",
+     "upstream": "glances:61208"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:glances:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "glances"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/glances/compose.yaml",
+   "icon": "app",
+   "image": "glances:5.0.0.1",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "61208/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
   "server-1:hardening": {
    "about": "Security updates, kernel settings, AppArmor, the audit log, unused services masked, Lynis.",
    "docs": "https://github.com/host39/infraflow/blob/main/docs/SECURITY-HARDENING.md",
@@ -852,6 +889,43 @@ const MODEL = {
    "name": "app",
    "ports": [
     "8123/tcp, on the edge network for nginx"
+   ],
+   "role": "app",
+   "where": "Docker"
+  },
+  "server-1:homer": {
+   "about": "A start page with a link to every application that is on.",
+   "containers": [
+    "server-1:homer:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/homer/service.yml",
+   "fqdn": "start.lab.example.com",
+   "icon": "box",
+   "lab": "labs/server-1/lab.yml",
+   "machine": "server-1",
+   "name": "Homer",
+   "off": "applications.homer: true",
+   "ports": [],
+   "sites": [
+    {
+     "fqdn": "start.lab.example.com",
+     "upstream": "homer:8080"
+    }
+   ],
+   "where": "Docker"
+  },
+  "server-1:homer:app": {
+   "about": "The application itself.",
+   "aliases": [
+    "homer"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/homer/compose.yaml",
+   "icon": "app",
+   "image": "homer:v26.12.1",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "8080/tcp, on the edge network for nginx"
    ],
    "role": "app",
    "where": "Docker"
@@ -1235,6 +1309,36 @@ const MODEL = {
    "name": "db",
    "ports": [
     "5432/tcp, inside the application's network"
+   ],
+   "role": "database",
+   "where": "Docker"
+  },
+  "server-1:mysql": {
+   "about": "A database for things you add yourself, on a network with no route out. No application here needs it.",
+   "containers": [
+    "server-1:mysql:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/mysql/service.yml",
+   "fqdn": null,
+   "icon": "box",
+   "lab": "labs/server-1/lab.yml",
+   "machine": "server-1",
+   "name": "MySQL",
+   "off": "applications.mysql: true",
+   "ports": [],
+   "sites": [],
+   "where": "Docker"
+  },
+  "server-1:mysql:app": {
+   "about": "The application's own database, on a network with no route out.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/mysql/compose.yaml",
+   "icon": "database",
+   "image": "mysql:8.4.11",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [
+    "3306/tcp, inside the application's network"
    ],
    "role": "database",
    "where": "Docker"
@@ -1772,6 +1876,34 @@ const MODEL = {
    ],
    "role": "database",
    "where": "Docker"
+  },
+  "server-1:watchtower": {
+   "about": "Updates containers by itself, once a day. It holds the Docker socket, and finds nothing to do while images are pinned.",
+   "containers": [
+    "server-1:watchtower:app"
+   ],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/watchtower/service.yml",
+   "fqdn": null,
+   "icon": "box",
+   "lab": "labs/server-1/lab.yml",
+   "machine": "server-1",
+   "name": "Watchtower",
+   "off": "applications.watchtower: true",
+   "ports": [],
+   "sites": [],
+   "where": "Docker"
+  },
+  "server-1:watchtower:app": {
+   "about": "The application itself.",
+   "aliases": [],
+   "docs": "https://github.com/host39/infraflow/blob/main/services/applications/watchtower/compose.yaml",
+   "icon": "app",
+   "image": "watchtower:1.25.0",
+   "machine": "server-1",
+   "name": "app",
+   "ports": [],
+   "role": "app",
+   "where": "Docker"
   }
  },
  "links": [
@@ -2255,7 +2387,11 @@ const MODEL = {
     "server-1:metabase",
     "server-1:sparkyfitness",
     "server-1:gitea",
-    "server-1:authelia"
+    "server-1:authelia",
+    "server-1:homer",
+    "server-1:glances",
+    "server-1:watchtower",
+    "server-1:mysql"
    ],
    "docs": "https://github.com/host39/infraflow/blob/main/labs/server-1/lab.yml",
    "edge": [
@@ -2305,7 +2441,7 @@ const MODEL = {
  "public": [
   "Headscale on cloud-1"
  ],
- "summary": "2 servers, 1 client, 25 applications on, 0 off",
+ "summary": "2 servers, 1 client, 25 applications on, 4 off",
  "traffic": {
   "cert": "Certificates",
   "dns": "DNS",

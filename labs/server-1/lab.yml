@@ -77,6 +77,11 @@ applications:
   sparkyfitness: true
   gitea: true
   authelia: true
+  # Included, but off until you want them.
+  homer: false            # start page
+  glances: false          # live view of the server
+  watchtower: false       # read services/applications/watchtower/README.md first
+  mysql: false            # for things you add yourself
 
 # Settings of single applications.
 # Your media: the folders videos, music and audiobooks in here are what
@@ -102,4 +107,4 @@ sparkyfitness_registration: true
 gitea_registration: true
 # Applications whose sites ask for a sign-in at Authelia first. While Authelia
 # is off, nginx refuses to open them.
-authelia_protects: []
+authelia_protects: [homer, glances]

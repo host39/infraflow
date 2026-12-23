@@ -1,0 +1,17 @@
+---
+# Homer: a start page with a link to every site of the lab.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The page lists the applications that are on, by itself. Change config.yml.j2 to
+# group them or to add links. It has no sign-in of its own, so lab.yml puts it
+# behind Authelia (authelia_protects).
+name: Homer
+about: A start page with a link to every application that is on.
+subdomain: start
+upstream: homer:8080
+files:
+  - src: config.yml.j2
+    dest: config.yml
+check:
+  path: /assets/config.yml
+  expect: Applications
