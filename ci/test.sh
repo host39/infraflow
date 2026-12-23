@@ -156,7 +156,7 @@ if [[ " ${apps[*]} " == *" jellyfin "* ]]; then
     exit 1
   fi
   [[ "$(get videos /health)" == Healthy ]]
-  docker compose -f "$repo/ci/vpn-test/compose.yaml" start --wait
+  docker compose -f "$repo/ci/vpn-test/compose.yaml" up -d --wait
 fi
 
 if [[ " ${apps[*]} " == *" homeassistant "* && " ${apps[*]} " == *" influxdb "* ]]; then
