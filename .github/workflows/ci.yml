@@ -50,7 +50,7 @@ jobs:
         with:
           persist-credentials: false
       - run: ci/tools.sh && echo "$PWD/.cache/bin" >> "$GITHUB_PATH"
-      - run: ci/images.sh
+      - run: ci/images.py
 
   test:
     runs-on: ubuntu-24.04

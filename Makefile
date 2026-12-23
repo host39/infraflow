@@ -42,7 +42,7 @@ leaks: ## Secret scan and placeholder check
 	ci/leaks.sh
 
 images: ## Vulnerability scan of every pinned image
-	ci/images.sh
+	ci/images.py
 
 diagram: ## Build docs/diagram.html from main.yml, inventory.yml, labs/ and services/
 	ci/diagram.sh

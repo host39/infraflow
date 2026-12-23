@@ -83,6 +83,7 @@
     project_src: "{{ app_dir }}"
     policy: missing
   register: app_images
+  changed_when: false # the next step reports what it changes
   until: app_images is not failed
   retries: 4
   delay: 15
