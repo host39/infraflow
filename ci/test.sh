@@ -71,6 +71,8 @@ if [[ "$machine" == cloud-1 ]]; then
   sudo tee /srv/infraflow/headscale/compose.override.yaml >/dev/null <<EOF
 services:
   app:
+    # CI's machine already uses port 443 on another of its addresses.
+    ports: !override ["127.0.0.1:443:8443"]
     environment: {SSL_CERT_FILE: /test-ca.pem}
     volumes: ["./test-ca.pem:/test-ca.pem:ro"]
     networks: [default, acme-test]
