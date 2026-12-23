@@ -1,0 +1,28 @@
+---
+# Authelia: one sign-in with a second factor, in front of other sites.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Sign in as admin; `make secrets` made the password, and you can change it on
+# the site. There is no mail server, so the code to register a second factor is
+# in /srv/infraflow/authelia/config/notification.txt. nginx asks Authelia before
+# it opens the sites of the applications listed under authelia_protects in
+# lab.yml, meant for the ones that have no sign-in of their own. People are in
+# config/users.yml next to it.
+name: Authelia
+about: One sign-in with a second factor, asked before the sites that have none of their own, with PostgreSQL on a network of its own.
+subdomain: auth
+upstream: authelia:9091
+secrets:
+  - admin_password
+  - db_password
+  - encryption_key
+  - jwt_secret
+  - session_secret
+folders:
+  - {path: config, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: configuration.yml.j2
+    dest: configuration.yml
+check:
+  path: /api/health
+  expect: OK

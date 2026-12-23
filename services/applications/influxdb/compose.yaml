@@ -1,0 +1,46 @@
+# {{ ansible_managed }}
+name: influxdb
+
+services:
+  app:
+    image: influxdb:2.10.1@sha256:94e98bf5a07587c91bac4f6059aa2ddc172cd246bbd296852a30654192a38a03
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      # The first start creates the account, the organization and the bucket.
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD_FILE: /run/secrets/admin_password
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN_FILE: /run/secrets/admin_token
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: homeassistant
+      INFLUXD_REPORTING_DISABLED: "true"
+      INFLUXD_SESSION_LENGTH: "1440"
+    secrets: [admin_password, admin_token]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./data:/var/lib/influxdb2"
+      - "./config:/etc/influxdb2"
+    networks:
+      history: {}
+      edge:
+        aliases: [influxdb]
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 2m
+      start_interval: 3s
+
+networks:
+  history:
+    external: true
+    name: infraflow-history
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  admin_token: {file: ./secrets/admin_token}

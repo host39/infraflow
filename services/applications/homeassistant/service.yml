@@ -1,0 +1,30 @@
+---
+# Home Assistant: lights, heating, sensors and automations in one place.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The first visit to the site creates your account. configuration.yaml is
+# written by the deploy: put your own YAML in config/packages/<name>.yaml.
+# While InfluxDB is on, every sensor's history goes there (tasks.yml).
+# It runs on a Docker network, so devices are not discovered by themselves:
+# add them by address. USB sticks: homeassistant_devices in lab.yml.
+name: Home Assistant
+about: Lights, heating, sensors and automations in one place, with their history kept in InfluxDB.
+subdomain: home
+upstream: homeassistant:8123
+folders:
+  - {path: config}
+  - {path: config/packages}
+  - {path: config/.storage}
+files:
+  - src: configuration.yaml.j2
+    dest: config/configuration.yaml
+  - src: compose.override.yaml.j2
+    dest: compose.override.yaml
+tasks: tasks.yml
+proxy:
+  max_body_size: 1G
+  read_timeout: 3600s
+check:
+  path: /manifest.json
+  expect: Home Assistant
+wait_timeout: 600

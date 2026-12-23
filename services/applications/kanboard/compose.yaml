@@ -1,0 +1,72 @@
+# {{ ansible_managed }}
+name: kanboard
+
+services:
+  app:
+    image: kanboard/kanboard:v1.2.59@sha256:1918aaf0ef25336b952ac3278298156aee4c82653a3f39570e134aff601c1d48
+    restart: unless-stopped
+    # Reads its password only from the environment.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export DB_PASSWORD="$$(cat /run/secrets/db_password)"
+        exec /usr/local/bin/entrypoint.sh
+    environment:
+      DB_DRIVER: postgres
+      DB_HOSTNAME: db
+      DB_NAME: kanboard
+      DB_USERNAME: kanboard
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # nginx and PHP in the image start as root and switch to the user nginx.
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID, NET_BIND_SERVICE]
+    volumes:
+      - "./data:/var/www/app/data"
+      - "./plugins:/var/www/app/plugins"
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [kanboard]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/healthcheck.php"]
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kanboard
+      POSTGRES_USER: kanboard
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kanboard -d kanboard"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  db_password: {file: ./secrets/db_password}

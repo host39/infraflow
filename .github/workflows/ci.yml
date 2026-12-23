@@ -62,6 +62,15 @@ jobs:
         applications:
           - nextcloud
           - immich
+          - jellyfin navidrome audiobookshelf
+          - homeassistant influxdb
+          - peertube ente
+          - paperless joplin
+          - linkwarden eurooffice
+          - syncthing samba etesync
+          - vaultwarden radicale kanboard
+          - firefly metabase
+          - sparkyfitness gitea authelia
           - headscale
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

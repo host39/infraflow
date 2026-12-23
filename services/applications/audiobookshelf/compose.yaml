@@ -1,0 +1,33 @@
+# {{ ansible_managed }}
+name: audiobookshelf
+
+services:
+  app:
+    image: ghcr.io/advplyr/audiobookshelf:2.39.0@sha256:2a75a62a6f03133ec03a9464f925269fb97c9ccc2d044a469641d79297cf10ed
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      PORT: "13378"
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./config:/config"
+      - "./metadata:/metadata"
+      # Downloaded by Audiobookshelf itself, so it may write here.
+      - "./podcasts:/podcasts"
+      - "{{ media_root }}/audiobooks:/audiobooks:ro"
+    networks:
+      edge:
+        aliases: [audiobookshelf]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:13378/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"

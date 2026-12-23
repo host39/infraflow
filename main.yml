@@ -201,6 +201,171 @@
       when: applications.immich
       tags: [immich]
 
+    # Jellyfin: films and series, at https://videos.lab.example.com. Its
+    # internet traffic leaves through a VPN container (docs/VPN.md).
+    - name: Application jellyfin
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: jellyfin}
+      when: applications.jellyfin
+      tags: [jellyfin]
+
+    # Navidrome: music, at https://music.lab.example.com.
+    - name: Application navidrome
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: navidrome}
+      when: applications.navidrome
+      tags: [navidrome]
+
+    # Audiobookshelf: audiobooks and podcasts, at
+    # https://audiobooks.lab.example.com.
+    - name: Application audiobookshelf
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: audiobookshelf}
+      when: applications.audiobookshelf
+      tags: [audiobookshelf]
+
+    # InfluxDB: the history of Home Assistant's sensors, at
+    # https://influxdb.lab.example.com.
+    - name: Application influxdb
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: influxdb}
+      when: applications.influxdb
+      tags: [influxdb]
+
+    # Home Assistant: the smart home, at https://home.lab.example.com. Connected
+    # to InfluxDB before its first start.
+    - name: Application homeassistant
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: homeassistant}
+      when: applications.homeassistant
+      tags: [homeassistant]
+
+    # PeerTube: your own video site, at https://peertube.lab.example.com.
+    - name: Application peertube
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: peertube}
+      when: applications.peertube
+      tags: [peertube]
+
+    # Ente: end-to-end encrypted photos, at https://ente.lab.example.com, with
+    # its API, storage and shared albums on ente-api, ente-storage, ente-albums.
+    - name: Application ente
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: ente}
+      when: applications.ente
+      tags: [ente]
+
+    # Paperless-ngx: documents, at https://documents.lab.example.com.
+    - name: Application paperless
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: paperless}
+      when: applications.paperless
+      tags: [paperless]
+
+    # Joplin Server: notes, at https://notes.lab.example.com.
+    - name: Application joplin
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: joplin}
+      when: applications.joplin
+      tags: [joplin]
+
+    # Linkwarden: bookmarks, at https://links.lab.example.com.
+    - name: Application linkwarden
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: linkwarden}
+      when: applications.linkwarden
+      tags: [linkwarden]
+
+    # Euro-Office: edits the documents in Nextcloud, at
+    # https://office.lab.example.com.
+    - name: Application eurooffice
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: eurooffice}
+      when: applications.eurooffice
+      tags: [eurooffice]
+
+    # Syncthing: the same folders on every device, at
+    # https://sync.lab.example.com and port 22000 on the tailnet.
+    - name: Application syncthing
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: syncthing}
+      when: applications.syncthing
+      tags: [syncthing]
+
+    # Samba: network folders, on port 445 on the tailnet.
+    - name: Application samba
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: samba}
+      when: applications.samba
+      tags: [samba]
+
+    # EteSync: encrypted calendars and contacts, at
+    # https://etesync.lab.example.com.
+    - name: Application etesync
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: etesync}
+      when: applications.etesync
+      tags: [etesync]
+
+    # Vaultwarden: passwords, at https://passwords.lab.example.com.
+    - name: Application vaultwarden
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: vaultwarden}
+      when: applications.vaultwarden
+      tags: [vaultwarden]
+
+    # Radicale: calendars and contacts, at https://calendar.lab.example.com.
+    - name: Application radicale
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: radicale}
+      when: applications.radicale
+      tags: [radicale]
+
+    # Kanboard: project boards, at https://boards.lab.example.com.
+    - name: Application kanboard
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: kanboard}
+      when: applications.kanboard
+      tags: [kanboard]
+
+    # Firefly III: money, at https://finance.lab.example.com, with its importer
+    # at https://finance-import.lab.example.com.
+    - name: Application firefly
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: firefly}
+      when: applications.firefly
+      tags: [firefly]
+
+    # Metabase: charts, at https://metabase.lab.example.com.
+    - name: Application metabase
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: metabase}
+      when: applications.metabase
+      tags: [metabase]
+
+    # SparkyFitness: food and exercise, at https://fitness.lab.example.com.
+    - name: Application sparkyfitness
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: sparkyfitness}
+      when: applications.sparkyfitness
+      tags: [sparkyfitness]
+
+    # Gitea: Git repositories, at https://git.lab.example.com and port 2222 on
+    # the tailnet.
+    - name: Application gitea
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: gitea}
+      when: applications.gitea
+      tags: [gitea]
+
+    # Authelia: one sign-in for the sites in authelia_protects, at
+    # https://auth.lab.example.com.
+    - name: Application authelia
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: authelia}
+      when: applications.authelia
+      tags: [authelia]
+
     # Last. Print the one public DNS record the lab needs.
     - name: Show the public DNS record
       ansible.builtin.debug:

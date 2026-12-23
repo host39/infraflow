@@ -1,0 +1,111 @@
+# {{ ansible_managed }}
+name: sparkyfitness
+
+services:
+  # The site; it passes /api on to the server.
+  app:
+    image: codewithcj/sparkyfitness:v1.13.2@sha256:155cb6ad2cc0de06007199f5ba7628c37bdeedbe10068527d855e6f2fc961837
+    restart: unless-stopped
+    # nginx of the image; the group may write its configuration.
+    user: "101:0"
+    environment:
+      SPARKY_FITNESS_FRONTEND_URL: "https://{{ app_fqdn }}"
+      SPARKY_FITNESS_SERVER_HOST: server
+      SPARKY_FITNESS_SERVER_PORT: "3010"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      server: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [sparkyfitness]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
+
+  server:
+    image: codewithcj/sparkyfitness_server:v1.13.2@sha256:4fb4dbf6b10683c838141574bfe01cd64e0793a321a1c0b3c8f2d9c60e2c043c
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    # Reads its secrets only from the environment. The rest is the image's own
+    # start command.
+    entrypoint:
+      - /sbin/tini
+      - --
+      - sh
+      - -c
+      - |
+        export SPARKY_FITNESS_DB_PASSWORD="$$(cat /run/secrets/db_password)"
+        export SPARKY_FITNESS_APP_DB_PASSWORD="$$(cat /run/secrets/app_db_password)"
+        export SPARKY_FITNESS_API_ENCRYPTION_KEY="$$(cat /run/secrets/encryption_key)"
+        export BETTER_AUTH_SECRET="$$(cat /run/secrets/auth_secret)"
+        exec node --import tsx index.ts
+    environment:
+      NODE_ENV: production
+      SPARKY_FITNESS_DB_HOST: db
+      SPARKY_FITNESS_DB_NAME: sparkyfitness
+      SPARKY_FITNESS_DB_USER: sparkyfitness
+      SPARKY_FITNESS_APP_DB_USER: sparkyfitness_app
+      SPARKY_FITNESS_FRONTEND_URL: "https://{{ app_fqdn }}"
+      SPARKY_FITNESS_DISABLE_SIGNUP: "{{ (not sparkyfitness_registration) | to_json }}"
+      # Two proxies in front: the lab's nginx and the site's own.
+      SPARKY_FITNESS_TRUSTED_PROXY_HOPS: "2"
+      HOME: /tmp
+      TZ: "{{ system_timezone }}"
+    secrets: [app_db_password, auth_secret, db_password, encryption_key]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./uploads:/app/SparkyFitnessServer/uploads"
+      - "./backup:/app/SparkyFitnessServer/backup"
+      - "./temp_uploads:/app/SparkyFitnessServer/temp_uploads"
+    depends_on:
+      db: {condition: service_healthy}
+    # The edge network is its way out, to look up foods.
+    networks: [default, edge]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3010/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 3m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sparkyfitness
+      POSTGRES_USER: sparkyfitness
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sparkyfitness -d sparkyfitness"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  app_db_password: {file: ./secrets/app_db_password}
+  auth_secret: {file: ./secrets/auth_secret}
+  db_password: {file: ./secrets/db_password}
+  encryption_key: {file: ./secrets/encryption_key}

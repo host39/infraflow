@@ -1,0 +1,3 @@
+{% for person in app_def.secrets %}
+{{ person }}:{{ lookup('ansible.builtin.vars', 'radicale_' ~ person) }}
+{% endfor %}

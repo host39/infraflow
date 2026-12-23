@@ -1,0 +1,18 @@
+---
+# Navidrome: your music collection, for the browser and Subsonic apps.
+# How a service folder works: docs/ADDING-SERVICES.md
+# Put music in the music folder of media_root (lab.yml); Navidrome only reads
+# it. The first visit to the site creates the administrator.
+name: Navidrome
+about: Your music collection, for the browser and any Subsonic app on your phone.
+subdomain: music
+upstream: navidrome:4533
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+  - {path: "{{ media_root }}/music"}
+proxy:
+  extra:
+    - proxy_buffering off;
+check:
+  path: /app/
+  expect: Navidrome

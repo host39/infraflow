@@ -1,0 +1,37 @@
+# {{ ansible_managed }}
+# The secrets come from files named in compose.yaml.
+server:
+  address: tcp://0.0.0.0:9091/
+  # Its own check writes into the image, which is read-only. compose.yaml has one.
+  disable_healthcheck: true
+
+theme: auto
+log:
+  level: info
+
+authentication_backend:
+  file:
+    path: /config/users.yml
+
+# Every protected site asks for the password and a second factor.
+access_control:
+  default_policy: two_factor
+
+session:
+  cookies:
+    - domain: {{ infraflow_domain }}
+      authelia_url: https://{{ app_fqdn }}
+
+storage:
+  postgres:
+    address: tcp://db:5432
+    database: authelia
+    username: authelia
+
+notifier:
+  filesystem:
+    filename: /config/notification.txt
+
+# No time server is asked; the host's clock is kept right by the System step.
+ntp:
+  disable_startup_check: true

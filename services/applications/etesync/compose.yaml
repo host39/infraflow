@@ -1,0 +1,70 @@
+# {{ ansible_managed }}
+name: etesync
+
+services:
+  app:
+    image: victorrds/etebase:0.14.2@sha256:ab89c9eb94b51d1007ff0945c079d042f82ddefd12f4007e5f30f97e26e0ba37
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      DB_ENGINE: postgres
+      DATABASE_HOST: db
+      DATABASE_NAME: etesync
+      DATABASE_USER: etesync
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+      SUPER_USER: admin
+      SUPER_PASS_FILE: /run/secrets/admin_password
+      ALLOWED_HOSTS: "{{ app_fqdn }},localhost"
+      AUTO_UPDATE: "true"
+      TIME_ZONE: "{{ system_timezone }}"
+    secrets: [admin_password, db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./data:/data"
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [etesync]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3735/admin/login/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: etesync
+      POSTGRES_USER: etesync
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etesync -d etesync"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  admin_password: {file: ./secrets/admin_password}
+  db_password: {file: ./secrets/db_password}

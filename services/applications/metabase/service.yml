@@ -1,0 +1,20 @@
+---
+# Metabase: questions and charts over your databases, without writing SQL.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The first visit creates your account. To look into another application's
+# database, add a read-only user there and a network the two share, as Home
+# Assistant and InfluxDB do.
+name: Metabase
+about: Questions and charts over your databases, with PostgreSQL on a network of its own.
+subdomain: metabase
+upstream: metabase:3000
+secrets:
+  - db_password
+  - encryption_key
+folders:
+  - {path: plugins, owner: "{{ infraflow_app_user }}"}
+check:
+  path: /api/health
+  expect: ok
+wait_timeout: 600

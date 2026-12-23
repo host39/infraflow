@@ -1,0 +1,36 @@
+# {{ ansible_managed }}
+name: samba
+
+services:
+  app:
+    image: crazymax/samba:4.23.8@sha256:b37f7af97c773eddb593537f64da6389e5ee6695bcecf44f3ba1a8a6bcf34125
+    restart: unless-stopped
+    environment:
+      CONFIG_FILE: /config.yml
+      SAMBA_SERVER_STRING: "{{ inventory_hostname }}"
+      SAMBA_HOSTS_ALLOW: "127.0.0.0/8 100.64.0.0/10"
+      SAMBA_WIDE_LINKS: "no"
+      TZ: "{{ system_timezone }}"
+    secrets: [john, jane]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Starts as root and acts as the person who signed in.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID, NET_BIND_SERVICE]
+    # Not a website, so not behind nginx: the tailnet address only
+    # (firewall_tailnet_ports). Old NetBIOS names on port 139 stay off.
+    ports:
+      - "{{ infraflow_listen_address }}:445:445"
+    volumes:
+      - "./data:/data"
+      - "./config.yml:/config.yml:ro"
+      - "./shares:/shares"
+    healthcheck:
+      test: ["CMD-SHELL", "smbclient -L 127.0.0.1 -U \"john%$$(cat /run/secrets/john)\" -m SMB3"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
+secrets:
+  john: {file: ./secrets/john}
+  jane: {file: ./secrets/jane}

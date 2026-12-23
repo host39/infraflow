@@ -1,0 +1,126 @@
+# {{ ansible_managed }}
+name: firefly
+
+services:
+  app:
+    image: fireflyiii/core:version-6.7.20@sha256:529f5af9bc77c59ef7e6fd7c0b3a7b17ea57c132c5876c36f44e660b74730c98
+    restart: unless-stopped
+    environment:
+      APP_URL: "https://{{ app_fqdn }}"
+      APP_KEY_FILE: /run/secrets/app_key
+      SITE_OWNER: "admin@{{ infraflow_domain }}"
+      TRUSTED_PROXIES: "{{ infraflow_edge_subnet }}"
+      COOKIE_SECURE: "true"
+      STATIC_CRON_TOKEN_FILE: /run/secrets/cron_token
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_DATABASE: firefly
+      DB_USERNAME: firefly
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      NGINX_LISTEN_IP_PROTOCOL: ipv4 # Docker networks here have no IPv6
+      TZ: "{{ system_timezone }}"
+    secrets: [app_key, cron_token, db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./upload:/var/www/html/storage/upload"
+    depends_on:
+      db: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [firefly]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      start_interval: 5s
+
+  # Recurring transactions and bills need a nudge once a day.
+  cron:
+    image: fireflyiii/core:version-6.7.20@sha256:529f5af9bc77c59ef7e6fd7c0b3a7b17ea57c132c5876c36f44e660b74730c98
+    restart: unless-stopped
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while :; do
+          curl -fsS -o /dev/null "http://app:8080/api/v1/cron/$$(cat /run/secrets/cron_token)"
+          sleep 86400 & wait
+        done
+    secrets: [cron_token]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    depends_on:
+      app: {condition: service_healthy}
+    networks: [default]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://app:8080/health"]
+      interval: 5m
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
+  importer:
+    image: fireflyiii/data-importer:version-2.3.12@sha256:a63769142257d4a49b6f94e8bd283e836dbc91c5b5d7847b67b1166d7f815da7
+    restart: unless-stopped
+    environment:
+      APP_URL: "https://finance-import.{{ infraflow_domain }}"
+      FIREFLY_III_URL: http://app:8080
+      VANITY_URL: "https://{{ app_fqdn }}"
+      TRUSTED_PROXIES: "{{ infraflow_edge_subnet }}"
+      EXPECT_SECURE_URL: "true"
+      NGINX_LISTEN_IP_PROTOCOL: ipv4
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      app: {condition: service_healthy}
+    networks:
+      default: {}
+      edge:
+        aliases: [firefly-import]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+
+  db:
+    image: postgres:18.7-trixie@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: firefly
+      POSTGRES_USER: firefly
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    read_only: true
+    tmpfs: [/run/postgresql, /tmp]
+    volumes:
+      - "./db:/var/lib/postgresql"
+    networks: [default]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U firefly -d firefly"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The database has no route out.
+  default:
+    internal: true
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  db_password: {file: ./secrets/db_password}
+  app_key: {file: ./secrets/app_key_32}
+  cron_token: {file: ./secrets/cron_token_32}

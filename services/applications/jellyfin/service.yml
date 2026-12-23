@@ -1,0 +1,34 @@
+---
+# Jellyfin: films, series and home videos on every screen, behind a VPN.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Jellyfin has no network of its own: it shares the one of the vpn container,
+# so its internet traffic (artwork, metadata, plugins) leaves through the VPN
+# and stops when the VPN is down. How that works, and how to put another
+# application behind a VPN: docs/VPN.md
+#
+# Put videos in the videos folder of media_root (lab.yml); Jellyfin only reads
+# them. The first visit to the site creates your account.
+name: Jellyfin
+about: Films, series and home videos on every screen. Its internet traffic leaves through the VPN container.
+subdomain: videos
+# The alias of the vpn container, whose network Jellyfin shares.
+upstream: jellyfin:8096
+# Yours to provide: make secrets asks for each one.
+provided:
+  vpn_config: The WireGuard configuration file (.conf) from your VPN provider
+folders:
+  - {path: config, owner: "{{ infraflow_app_user }}"}
+  - {path: cache, owner: "{{ infraflow_app_user }}"}
+  - {path: "{{ media_root }}/videos"}
+files:
+  - src: compose.override.yaml.j2
+    dest: compose.override.yaml
+proxy:
+  max_body_size: 20M
+  read_timeout: 600s
+  extra:
+    - proxy_buffering off;
+check:
+  path: /health
+  expect: Healthy

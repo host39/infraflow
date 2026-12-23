@@ -1,0 +1,33 @@
+# {{ ansible_managed }}
+name: navidrome
+
+services:
+  app:
+    image: deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      ND_BASEURL: "https://{{ app_fqdn }}"
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - "./data:/data"
+      - "{{ media_root }}/music:/music:ro"
+    networks:
+      edge:
+        aliases: [navidrome]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:4533/ping"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"

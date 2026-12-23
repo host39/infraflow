@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+name: eurooffice
+
+services:
+  app:
+    image: ghcr.io/euro-office/documentserver:v9.3.8@sha256:0f19cb676d48f85b826e199ac9e773ea12130f7d32bfc9a45e86aea320441b8a
+    restart: unless-stopped
+    # Reads its secret only from the environment.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        export JWT_SECRET="$$(cat /run/secrets/jwt_secret)"
+        exec /entrypoint.sh
+    environment:
+      # Nextcloud's address is one inside your tailnet.
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+    secrets: [jwt_secret]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # Starts as root and runs each of its services as a user of its own.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, KILL, SETUID, SETGID, NET_BIND_SERVICE]
+    volumes:
+      - "./data:/var/www/euro-office/Data"
+      - "./lib:/var/lib/euro-office/documentserver"
+    networks:
+      edge:
+        aliases: [eurooffice]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/healthcheck | grep -q true"]
+      interval: 30s
+      timeout: 10s
+      start_period: 10m
+      start_interval: 5s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"
+
+secrets:
+  jwt_secret: {file: ./secrets/jwt_secret}

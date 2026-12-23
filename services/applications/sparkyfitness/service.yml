@@ -1,0 +1,24 @@
+---
+# SparkyFitness: food, exercise, water and body measurements.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Create your account on the site, then set sparkyfitness_registration: false in
+# lab.yml.
+name: SparkyFitness
+about: Food, exercise, water and body measurements in one diary, with PostgreSQL on a network of its own.
+subdomain: fitness
+upstream: sparkyfitness:8080
+secrets:
+  - app_db_password
+  - auth_secret
+  - db_password
+  - encryption_key
+folders:
+  - {path: uploads, owner: "{{ infraflow_app_user }}"}
+  - {path: backup, owner: "{{ infraflow_app_user }}"}
+  - {path: temp_uploads, owner: "{{ infraflow_app_user }}"}
+proxy:
+  max_body_size: 100M
+check:
+  path: /api/health
+  expect: UP

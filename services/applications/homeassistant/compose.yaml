@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+name: homeassistant
+
+services:
+  app:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d
+    restart: unless-stopped
+    environment:
+      TZ: "{{ system_timezone }}"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./config:/config"
+    networks:
+      history: {}
+      edge:
+        aliases: [homeassistant]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8123/manifest.json"]
+      interval: 30s
+      timeout: 10s
+      start_period: 5m
+      start_interval: 5s
+
+networks:
+  history:
+    external: true
+    name: infraflow-history
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"

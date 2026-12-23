@@ -20,11 +20,16 @@ ssh_allow_users: [admin]
 ssh_allow_forwarding: false
 
 # Firewall, inbound only (docs/MACHINE-SETUP.md, "Firewall").
-# Ports answered over the tailnet: SSH, and HTTP and HTTPS for nginx.
+# Ports answered over the tailnet: SSH, HTTP and HTTPS for nginx, then the
+# applications that are not websites.
 firewall_tailnet_ports:
   - {proto: tcp, port: "22"}
   - {proto: tcp, port: "80"}
   - {proto: tcp, port: "443"}
+  - {proto: tcp, port: "445"}     # Samba
+  - {proto: tcp, port: "22000"}   # Syncthing
+  - {proto: udp, port: "22000"}
+  - {proto: tcp, port: "2222"}    # Gitea, Git over SSH
 # SSH from the LAN too. Keep true until the first deploy has put the server
 # on the tailnet, then set false so SSH answers only over Tailscale.
 firewall_ssh_from_lan: true
@@ -50,3 +55,51 @@ docker_install: true
 applications:
   nextcloud: true
   immich: true
+  jellyfin: true          # needs your VPN provider's WireGuard file (docs/VPN.md)
+  navidrome: true
+  audiobookshelf: true
+  homeassistant: true
+  influxdb: true          # Home Assistant's history
+  peertube: true
+  ente: true
+  paperless: true
+  joplin: true
+  linkwarden: true
+  eurooffice: true        # edits the documents in Nextcloud
+  syncthing: true
+  samba: true
+  etesync: true
+  vaultwarden: true
+  radicale: true
+  kanboard: true
+  firefly: true
+  metabase: true
+  sparkyfitness: true
+  gitea: true
+  authelia: true
+
+# Settings of single applications.
+# Your media: the folders videos, music and audiobooks in here are what
+# Jellyfin, Navidrome and Audiobookshelf show. They only read them.
+media_root: /srv/media
+# Hardware video conversion in Jellyfin: the devices to pass in and the groups
+# (numbers) that may use them, for example ["/dev/dri:/dev/dri"] and the
+# number from `getent group render`.
+jellyfin_devices: []
+jellyfin_device_groups: []
+# USB sticks Home Assistant may use (Zigbee, Z-Wave), by their stable names, for
+# example ["/dev/serial/by-id/usb-Example_Stick-if00:/dev/ttyUSB0"].
+homeassistant_devices: []
+# Ente: let anyone who reaches the site sign up. Set to false once your people
+# have accounts.
+ente_registration: true
+# Linkwarden: let anyone who reaches the site sign up. Set to false once you
+# have an account.
+linkwarden_registration: true
+# The same for Vaultwarden, SparkyFitness and Gitea.
+vaultwarden_registration: true
+sparkyfitness_registration: true
+gitea_registration: true
+# Applications whose sites ask for a sign-in at Authelia first. While Authelia
+# is off, nginx refuses to open them.
+authelia_protects: []

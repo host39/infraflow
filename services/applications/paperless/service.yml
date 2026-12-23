@@ -1,0 +1,35 @@
+---
+# Paperless-ngx: scans and documents, read (OCR), sorted and searchable.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Sign in as admin; `make secrets` made the password. Anything put into
+# /srv/infraflow/paperless/consume is imported and then removed from there.
+# Gotenberg and Tika turn office files and emails into PDFs.
+name: Paperless-ngx
+about: Scans and documents, read with OCR, tagged and searchable, with PostgreSQL and Valkey on a network of their own.
+subdomain: documents
+upstream: paperless:8000
+secrets:
+  - admin_password
+  - db_password
+  - secret_key
+  - valkey_password
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+  - {path: media, owner: "{{ infraflow_app_user }}"}
+  - {path: consume, owner: "{{ infraflow_app_user }}"}
+  - {path: export, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: valkey.conf.j2
+    dest: secrets/valkey.conf
+    mode: "0444"
+  - src: valkey_url.j2
+    dest: secrets/valkey_url
+    mode: "0444"
+proxy:
+  max_body_size: 500M
+  read_timeout: 300s
+check:
+  path: /accounts/login/
+  expect: Paperless-ngx
+wait_timeout: 600

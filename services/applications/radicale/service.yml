@@ -1,0 +1,28 @@
+---
+# Radicale: calendars, contacts and tasks for any CalDAV and CardDAV app.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# Each name under secrets is a person with a password that `make secrets` makes
+# (radicale_john). John Doe and Jane Doe are examples: change the names or add
+# more. People see only what is theirs. Sign in on the site to create calendars,
+# then give the app this address, the name and the password.
+name: Radicale
+about: Calendars, contacts and tasks for any app that speaks CalDAV and CardDAV, kept as plain files.
+subdomain: calendar
+upstream: radicale:5232
+secrets:
+  - john
+  - jane
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+files:
+  - src: config.j2
+    dest: config
+  - src: users.j2
+    dest: secrets/users
+    mode: "0444"
+proxy:
+  max_body_size: 100M
+check:
+  path: /.web/
+  expect: Radicale

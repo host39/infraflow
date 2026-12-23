@@ -1,0 +1,21 @@
+---
+# EteSync: calendars, contacts and tasks, end-to-end encrypted.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# This is its server, Etebase. To add a person, sign in to /admin as admin
+# (`make secrets` made the password) and create a user with only a name; then sign
+# up with that name in the EteSync app, with this address as the custom server.
+name: EteSync
+about: Calendars, contacts and tasks, encrypted on your devices, with PostgreSQL on a network of its own.
+subdomain: etesync
+upstream: etesync:3735
+secrets:
+  - admin_password
+  - db_password
+folders:
+  - {path: data, owner: "{{ infraflow_app_user }}"}
+proxy:
+  max_body_size: 100M
+check:
+  path: /admin/login/
+  expect: Django

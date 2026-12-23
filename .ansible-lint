@@ -4,6 +4,7 @@ exclude_paths:
   - .github/
   - ci/acme-test/
   - ci/tailnet-test/
+  - ci/vpn-test/
   - services/applications/*/compose.yaml
   - services/applications/*/service.yml
 # Restarts and reloads are plain steps right after the change, so each file

@@ -11,7 +11,7 @@ with the step in `main.yml` that applies it and how to loosen it.
 
 | Measure | server-1 | laptop-1 | Step |
 | --- | --- | --- | --- |
-| Inbound firewall, default drop | Tailnet: 22, 80, 443; LAN: SSH until you close it | KDE Connect, mDNS answers | Firewall |
+| Inbound firewall, default drop | Tailnet: 22, 80, 443 and the ports of Samba, Syncthing and Gitea; LAN: SSH until you close it | KDE Connect, mDNS answers | Firewall |
 | Outbound firewall, default drop | web, DNS, NTP, Tailscale | Also SSH, mail, printing, KDE Connect, calls | Firewall |
 | Published ports answer only over Tailscale | Yes | No ports published | Firewall |
 | SSH keys only, no root, no forwarding, PQ key exchange | Yes | Client entries only | SSH |

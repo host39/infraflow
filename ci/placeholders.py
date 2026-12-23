@@ -29,11 +29,13 @@ ALLOWED_DOMAINS = (
     "docker.com", "docker.io", "tailscale.com", "letsencrypt.org", "cloudflare.com", "nextcloud.com",
     "1984.hosting", "1984.is", "ansible.com", "getsops.io", "age-encryption.org",
     "valkey.io", "postgresql.org", "afraid.org", "acme.sh", "nginx.org", "go-acme.github.io", "pypi.org",
-    "trivy.dev", "debian.org", "ghcr.io", "containerd.io",
+    "trivy.dev", "debian.org", "ghcr.io", "containerd.io", "ente.com",
+    "joinpeertube.org",
 )
 # Placeholders in angle brackets, such as <tailnet>.ts.net, are fine.
 TAILNET = re.compile(r"(?<![<\w-])[a-z0-9-]+\.ts\.net\b", re.I)
-IPV4 = re.compile(r"(?<![\w.])(\d{1,3}(?:\.\d{1,3}){3})(?![\w.])")
+# A four-part version right after an image's name (tika:3.3.1.0) is no address.
+IPV4 = re.compile(r"(?<![\w.])(?<![a-z]:)(\d{1,3}(?:\.\d{1,3}){3})(?![\w.])")
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 DOMAIN = re.compile(
     r"(?<![\w@./-])((?:[a-z0-9-]+\.)+(?:com|net|org|io|is|dev|app|me|xyz|cloud|lan|home|local|"

@@ -1,0 +1,20 @@
+---
+# Kanboard: projects as boards with cards that move from column to column.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# The first sign-in is admin with the password admin: change it right away under
+# My profile. Kanboard cannot be given another one before its first start.
+name: Kanboard
+about: Projects as boards with cards that move from column to column, with PostgreSQL on a network of its own.
+subdomain: boards
+upstream: kanboard:80
+secrets:
+  - db_password
+folders:
+  - {path: data}
+  - {path: plugins}
+proxy:
+  max_body_size: 32M
+check:
+  path: /login
+  expect: UserAjaxController

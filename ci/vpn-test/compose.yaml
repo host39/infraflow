@@ -1,0 +1,23 @@
+# A throwaway WireGuard server for the test, in place of a VPN provider. It
+# runs on the host's network, so the applications' VPN containers reach it at
+# the edge network's gateway address, and writes the client's configuration to
+# client.conf in VPN_TEST_DIR.
+name: vpn-test
+services:
+  server:
+    image: linuxserver/wireguard:1.0.20260223-r0-ls132@sha256:46c207bbe7dfaec357eba677f9a636df0f0619a692323a88ba077f803328235c
+    entrypoint: ["/bin/bash", "/server.sh"]
+    network_mode: host
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    environment:
+      ENDPOINT: 172.30.39.1
+    volumes:
+      - "${VPN_TEST_DIR:-/tmp/vpn-test}:/config"
+      - "./server.sh:/server.sh:ro"
+      # For kernels without WireGuard: the path of a static wireguard-go.
+      - "${WIREGUARD_GO:-/dev/null}:/usr/local/bin/wireguard-go:ro"
+    healthcheck:
+      test: ["CMD", "wg", "show", "vpntest"]
+      interval: 2s
+      retries: 30

@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# Hardware video conversion: the devices in jellyfin_devices (lab.yml) and the
+# groups that may use them. Empty when none are set.
+services:
+  app:
+    devices: {{ jellyfin_devices | to_json }}
+    group_add: {{ jellyfin_device_groups | map('string') | list | to_json }}
