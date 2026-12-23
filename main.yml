@@ -366,6 +366,37 @@
       when: applications.authelia
       tags: [authelia]
 
+    # Off unless you switch it on. Homer: a start page, at
+    # https://start.lab.example.com.
+    - name: Application homer
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: homer}
+      when: applications.homer
+      tags: [homer]
+
+    # Off unless you switch it on. Glances: what the server is doing, at
+    # https://glances.lab.example.com.
+    - name: Application glances
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: glances}
+      when: applications.glances
+      tags: [glances]
+
+    # Off unless you switch it on. Watchtower: updates containers
+    # (services/applications/watchtower/README.md).
+    - name: Application watchtower
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: watchtower}
+      when: applications.watchtower
+      tags: [watchtower]
+
+    # Off unless you switch it on. MySQL: a database for things you add.
+    - name: Application mysql
+      ansible.builtin.import_tasks: services/applications/deploy.yml
+      vars: {app: mysql}
+      when: applications.mysql
+      tags: [mysql]
+
     # Last. Print the one public DNS record the lab needs.
     - name: Show the public DNS record
       ansible.builtin.debug:

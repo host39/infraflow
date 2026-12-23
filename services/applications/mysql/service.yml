@@ -1,0 +1,16 @@
+---
+# MySQL: a database for things you add yourself. Nothing here needs it: each
+# application has a database of its own.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# It has no website and no open port. A container reaches it as `mysql` by joining
+# the network infraflow-mysql. The root password is mysql_root_password in the
+# secrets file:
+#   docker compose --project-directory /srv/infraflow/mysql exec app mysql -p
+name: MySQL
+about: A database for things you add yourself, on a network with no route out. No application here needs it.
+secrets:
+  - root_password
+folders:
+  # The user mysql of the image.
+  - {path: data, owner: "999:999"}

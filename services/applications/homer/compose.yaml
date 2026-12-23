@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+name: homer
+
+services:
+  app:
+    image: b4bz/homer:v26.12.1@sha256:4cdfb406693a57bcd5d21b7bd68f0d97e6b0b4b75720346228466aacb0c6181d
+    restart: unless-stopped
+    user: "{{ infraflow_app_user }}"
+    environment:
+      INIT_ASSETS: "0"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    volumes:
+      - "./config.yml:/www/assets/config.yml:ro"
+    networks:
+      edge:
+        aliases: [homer]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+
+networks:
+  edge:
+    external: true
+    name: "{{ infraflow_edge_network }}"

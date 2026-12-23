@@ -109,6 +109,16 @@ means no containers, no site and no secrets.
 The address is the name in front of `.lab.example.com`. A port answers on the
 server's tailnet address.
 
+These are included but off until you switch them on; the diagram shows them
+apart from the others, with the setting that turns each on:
+
+| Application | Address | What it is |
+| --- | --- | --- |
+| [Homer](../services/applications/homer) | `start` | A start page with a link to every site |
+| [Glances](../services/applications/glances) | `glances` | What the server is doing right now |
+| [Watchtower](../services/applications/watchtower) | none | Updates containers by itself |
+| [MySQL](../services/applications/mysql) | none | A database for things you add |
+
 [Headscale](HEADSCALE.md) runs on cloud-1, with its switch in
 [`labs/cloud-1/lab.yml`](../labs/cloud-1/lab.yml).
 

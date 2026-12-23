@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+title: {{ inventory_hostname }}
+subtitle: {{ infraflow_domain }}
+header: true
+footer: false
+connectivityCheck: false
+services:
+  - name: Applications
+    items:
+{% for name in applications | dict2items | selectattr('value') | map(attribute='key') if name != 'homer' %}
+{%   set service = lookup('ansible.builtin.template', playbook_dir ~ '/services/applications/' ~ name ~ '/service.yml') | from_yaml %}
+{%   if service.subdomain is defined %}
+      - name: {{ service.name | to_json }}
+        subtitle: {{ service.about | to_json }}
+        url: https://{{ service.subdomain }}.{{ infraflow_domain }}
+{%   endif %}
+{% endfor %}

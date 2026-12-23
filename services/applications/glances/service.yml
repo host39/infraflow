@@ -1,0 +1,14 @@
+---
+# Glances: what the server is doing right now, processor, memory and processes.
+# How a service folder works: docs/ADDING-SERVICES.md
+#
+# It sees the server's processes (pid: host) but not Docker, which would need the
+# Docker socket. It has no sign-in of its own, so lab.yml puts it behind Authelia
+# (authelia_protects).
+name: Glances
+about: What the server is doing right now, with its processor, memory, network and processes.
+subdomain: glances
+upstream: glances:61208
+check:
+  path: /status
+  expect: glances_version
