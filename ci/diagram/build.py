@@ -54,7 +54,7 @@ OUTSIDE = {
                      "directly, encrypted with WireGuard.", "docs/TAILSCALE.md"),
     "registries": ("Image Registries", "docker", "Pinned Container Images",
                    "Docker Hub and other registries. Every image is pinned by digest, and Dependabot proposes "
-                   "updates after a 7-day cooldown.", "docs/UPDATES.md"),
+                   "updates.", "docs/UPDATES.md"),
     "repositories": ("Package Repositories", "globe", "Debian and Vendor apt Repositories",
                      "Debian and the vendor apt repositories (Docker, Tailscale, VSCodium). Security updates "
                      "install by themselves every day.", "docs/UPDATES.md"),
