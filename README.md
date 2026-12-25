@@ -70,3 +70,9 @@ and the applications run in containers ([Architecture](docs/ARCHITECTURE.md)).
 - See [SECURITY-HARDENING.md](docs/SECURITY-HARDENING.md) for what is locked down and how to loosen each part.
 - See [DEV.md](docs/DEV.md) for checks and the diagram, [LEAK-PREVENTION.md](docs/LEAK-PREVENTION.md) before publishing anything.
 - See [CLAUDE.md](CLAUDE.md) for AI assistants.
+
+## License
+
+[MIT](LICENSE)
+
+The Infraflow™ name and logo are trademarks of this project and are not covered by the license. See [TRADEMARKS.md](TRADEMARKS.md) before using them anywhere else.
