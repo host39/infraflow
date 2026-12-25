@@ -75,4 +75,4 @@ and the applications run in containers ([Architecture](docs/ARCHITECTURE.md)).
 
 [MIT](LICENSE)
 
-The Infraflow™ name and logo are trademarks of this project and are not covered by the license. See [TRADEMARKS.md](TRADEMARKS.md) before using them anywhere else.
+See [BRANDING.md](BRANDING.md) for logo and icon reuse, including in forks.
