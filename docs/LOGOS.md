@@ -29,3 +29,10 @@ To add a logo, copy its SVG from the `simple-icons` package into `docs/logos/`
 under the name the diagram uses (the application's folder name, or
 `docker`, `nginx`, `tailscale`), check its license and guidelines, and add a
 row here.
+
+## The Infraflow Logo
+
+The Infraflow™ name and logo, in [`docs/brand/`](brand), are trademarks of this
+project. The repository's license does not cover them or the image files in
+that folder, and nobody may use them for another project. See
+[TRADEMARKS.md](../TRADEMARKS.md).
