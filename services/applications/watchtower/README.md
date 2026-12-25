@@ -14,8 +14,7 @@ reasons.
 
 It is of use only for containers you run next to Infraflow with a moving tag
 such as `latest`. Give those the label
-`com.centurylinklabs.watchtower.enable=true`; it leaves everything else alone,
-and waits until a new image has been out for a week.
+`com.centurylinklabs.watchtower.enable=true`; it leaves everything else alone.
 
 To use it, set `applications.watchtower: true` in `labs/server-1/lab.yml` and
 run `make deploy LAB=server-1`.

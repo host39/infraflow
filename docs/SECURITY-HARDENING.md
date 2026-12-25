@@ -82,8 +82,8 @@ reboots at `hardening_auto_reboot_time` when an update needs it, and never
 while someone is logged in. A laptop never reboots by itself
 (`hardening_auto_reboot: false`). To also take Debian's point-release
 updates, add `"origin=Debian,codename=${distro_codename}-updates"` to the
-list. Docker images do not update this way: Dependabot proposes them after a
-cooldown ([updates](UPDATES.md)).
+list. Docker images do not update this way: Dependabot proposes them
+([updates](UPDATES.md)).
 
 ## Kernel Settings
 

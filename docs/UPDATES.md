@@ -6,8 +6,8 @@ Nothing updates itself.
 
 ## How an Update Arrives
 
-1. Dependabot opens a pull request for an image, action or Python tool once
-   the release is **7 days old**. Security updates skip the wait.
+1. Dependabot opens a pull request for an image, action or Python tool as soon
+   as it finds the release.
 2. CI runs every check, including the full throwaway deploy.
 3. A person reads the release notes and merges.
 4. The deployer pulls `main` and runs `make deploy`. Only the changed
@@ -16,12 +16,25 @@ Nothing updates itself.
 Major versions of Nextcloud and of the databases are never proposed: they need
 a planned migration. Dependabot cannot follow Ente either, whose images are named
 after commits: look for newer ones at
-[ghcr.io/ente](https://github.com/orgs/ente/packages) once a month, at least 7
-days old, and change server and web together.
+[ghcr.io/ente](https://github.com/orgs/ente/packages) once a month, and change server and web together.
+
+## Release Wait
+
+Before v1.0.0, new versions do not wait. The change that releases v1.0.0 turns
+a wait of four days on, so a broken or compromised release is likely pulled
+before it gets here:
+
+- `default-days: 4` in place of every `0` in `.github/dependabot.yml`
+- `WATCHTOWER_COOLDOWN_DELAY: 4d` in
+  `services/applications/watchtower/compose.yaml`
+- The same age for what is updated by hand: Ente and `ci/tools.sh`
+
+Security updates skip the wait. Keep the zeros until then, because Dependabot
+waits three days without a setting.
 
 ## Security Fixes
 
-When an advisory affects a pinned version, update it without waiting:
+When an advisory affects a pinned version, update it first:
 confirm the advisory and the fixed version, change the pin, let CI pass,
 merge and deploy. The base system takes Debian security updates every day on
 its own (unattended-upgrades).
@@ -46,5 +59,5 @@ or updates, also stops the merge until the owner has decided
 ## Tools Outside Dependabot
 
 `ci/tools.sh` pins sops, age, gitleaks and Trivy with checksums. Review
-them monthly: pick a release at least 7 days old, update the version and the
+them monthly: pick a release, update the version and the
 SHA-256 together.

@@ -1,6 +1,7 @@
-# Image, action and Python tool updates. Every routine update waits 7 days
-# after its release (cooldown); security updates skip the wait. Nothing
-# merges itself: a person reviews, CI must pass, then `make deploy` ships it.
+# Image, action and Python tool updates. New versions do not wait
+# before v1.0.0 (docs/UPDATES.md); without the zeros Dependabot waits 3 days.
+# Nothing merges itself: a person reviews, CI must pass, then `make deploy`
+# ships it.
 version: 2
 updates:
   - package-ecosystem: docker-compose
@@ -8,7 +9,7 @@ updates:
     schedule:
       interval: daily
     cooldown:
-      default-days: 7
+      default-days: 0
     ignore:
       # Major upgrades need a migration step; a person plans them.
       - dependency-name: nextcloud
@@ -24,10 +25,10 @@ updates:
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 0
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
     cooldown:
-      default-days: 7
+      default-days: 0

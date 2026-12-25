@@ -135,6 +135,6 @@ apart from the others, with the setting that turns each on:
 | [Machine Setup](MACHINE-SETUP.md) | System basics, SSH, firewall, KDE desktop and apps |
 | [Adding Services and Machines](ADDING-SERVICES.md) | New applications, new machines, platform services |
 | [VPN](VPN.md) | Sending an application's internet traffic through a VPN |
-| [Updates](UPDATES.md) | Dependabot, cooldowns, vulnerability scans |
+| [Updates](UPDATES.md) | Dependabot, the release wait, vulnerability scans |
 | [Leak Prevention](LEAK-PREVENTION.md) | Placeholders, checks, what to do after a leak |
 | [Logos](LOGOS.md) | Where the diagram's product logos come from |

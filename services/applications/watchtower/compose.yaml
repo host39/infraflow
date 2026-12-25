@@ -6,10 +6,8 @@ services:
     image: nickfedor/watchtower:1.25.0@sha256:319ead263bd498962c50c15fa7ba829cbbda002ca59a059847e72b3668c7f907
     restart: unless-stopped
     environment:
-      # Only containers with the label com.centurylinklabs.watchtower.enable=true,
-      # and only images that have been out for a week.
+      # Only containers with the label com.centurylinklabs.watchtower.enable=true.
       WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_COOLDOWN_DELAY: 7d
       WATCHTOWER_CLEANUP: "true"
       WATCHTOWER_SCHEDULE: "0 0 4 * * *"
       TZ: "{{ system_timezone }}"
