@@ -1,0 +1,19 @@
+:root {
+  /* The logo colours */
+  --if-amber: #F5A91E;  /* cells */
+  --if-navy: #27384A;   /* the dark cell, wordmark */
+  --if-grey: #B9C6D3;   /* the dark cell's ring */
+  --if-night: #151A23;  /* square icon */
+  --if-white: #FFFFFF;  /* prompt and lines */
+
+  --if-canvas: light-dark(#F6F6F4, #151A23);
+  --if-surface: light-dark(#FFFFFF, #1C2330);
+  --if-line: light-dark(#E2E2DE, #2C3544);
+  --if-fg: light-dark(#27384A, #F2F2F2);
+  --if-muted: light-dark(#56616F, #A8B2C0);
+  --if-accent: light-dark(#F5A91E, #F5A91E);
+  --if-accent-text: light-dark(#8A5A00, #F9BC4A);
+  --if-accent-strong: light-dark(#F5A91E, #F5A91E);
+  --if-on-accent: light-dark(#151A23, #151A23);
+  color-scheme: light dark;
+}

@@ -4,13 +4,13 @@
 
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/svg/infraflow-logo-dark.svg" />
-    <img src="docs/brand/logo/svg/infraflow-logo.svg" alt="Infraflow" width="320" />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/svg/infraflow-lockup-white.svg" />
+    <img src="docs/brand/logo/svg/infraflow-lockup.svg" alt="Infraflow" width="320" />
   </picture>
 </h1>
 
 [![CI](https://github.com/host39/infraflow/actions/workflows/ci.yml/badge.svg)](https://github.com/host39/infraflow/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-38BDF8)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F5A91E)](./LICENSE)
 [![Ansible](https://img.shields.io/badge/Ansible-15-EE0000?logo=ansible&logoColor=white)](https://www.ansible.com/)
 [![Debian](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)](https://www.debian.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
